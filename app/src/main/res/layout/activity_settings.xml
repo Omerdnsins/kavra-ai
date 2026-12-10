@@ -15,7 +15,7 @@
 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Anlatım seviyesi" android:textColor="#1F2937" android:textSize="17sp" android:textStyle="bold" />
 <TextView android:id="@+id/tvAge" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#2563EB" android:textSize="16sp" android:textStyle="bold" />
 <SeekBar android:id="@+id/seekAge" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sohbette \"15 yaş seviyesine çık\" yazarak da değiştirebilirsin." android:textColor="#6B7280" android:textSize="13sp" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sohbette &quot;15 yaş seviyesine çık&quot; yazarak da değiştirebilirsin." android:textColor="#6B7280" android:textSize="13sp" />
 </LinearLayout>
 
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" android:orientation="vertical">
