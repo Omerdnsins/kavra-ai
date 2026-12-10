@@ -11,7 +11,7 @@ import java.net.UnknownHostException
 
 object Gemini {
     private const val URL_STR =
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
 
     fun chat(ctx: Context, system: String, history: List<Pair<String, String>>): String {
         return KeyVault.use(ctx) { key -> call(key, system, history) }
