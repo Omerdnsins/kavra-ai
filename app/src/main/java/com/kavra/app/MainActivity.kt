@@ -38,6 +38,8 @@ class MainActivity : Activity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<Button>(R.id.btnNew).setOnClickListener { newChat() }
+        findViewById<Button>(R.id.btnCards).setOnClickListener { startActivity(Intent(this, DecksActivity::class.java)) }
+        findViewById<Button>(R.id.btnCards).setOnClickListener { startActivity(Intent(this, DecksActivity::class.java)) }
         send.setOnClickListener { sendMsg(input.text.toString()) }
         history.addAll(Store.chat(this))
         for ((r, t) in history) addBubble(t, r == "user")

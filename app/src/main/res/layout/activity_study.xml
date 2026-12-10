@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F6FA" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_header" android:orientation="vertical" android:padding="16dp">
+<TextView android:id="@+id/tvTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+<TextView android:id="@+id/tvProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CFE0FF" android:textSize="13sp" />
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical" android:padding="16dp">
+<TextView android:id="@+id/tvLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:textColor="#6B7280" android:textSize="12sp" android:textStyle="bold" />
+<TextView android:id="@+id/tvCard" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:background="@drawable/bg_card" android:clickable="true" android:gravity="center" android:padding="24dp" android:textColor="#1F2937" android:textSize="22sp" />
+<TextView android:id="@+id/tvHint" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:layout_marginTop="12dp" android:gravity="center" android:textColor="#6B7280" android:textSize="14sp" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+<Button android:id="@+id/btnMiss" style="@style/BtnDanger" android:layout_width="0dp" android:layout_height="52dp" android:layout_marginRight="8dp" android:layout_weight="1" android:text="Tekrar göster" android:visibility="invisible" />
+<Button android:id="@+id/btnKnow" style="@style/BtnPrimary" android:layout_width="0dp" android:layout_height="52dp" android:layout_weight="1" android:text="Bildim ✓" android:visibility="invisible" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>

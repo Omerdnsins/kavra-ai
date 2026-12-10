@@ -61,7 +61,7 @@ class SettingsActivity : Activity() {
         findViewById<Button>(R.id.btnWipe).setOnClickListener {
             confirm("Anahtar, profil, seviye ve sohbet dahil her şey silinecek. Emin misin?") {
                 runCatching { KeyVault.clear(this) }
-                Store.wipe(this)
+                Store.wipe(this); Decks.wipe(this); Decks.wipe(this)
                 refresh()
                 Toast.makeText(this, "Tüm veriler silindi", Toast.LENGTH_SHORT).show()
             }
