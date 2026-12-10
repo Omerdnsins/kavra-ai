@@ -1,0 +1,53 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F6FA" android:orientation="vertical">
+
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_header" android:orientation="vertical" android:padding="16dp">
+
+<TextView android:id="@+id/tvTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" />
+
+<TextView android:id="@+id/tvProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#CFE0FF" android:textSize="13sp" />
+
+</LinearLayout>
+
+<ScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+
+<TextView android:id="@+id/tvLoading" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:padding="32dp" android:text="Sorular hazırlanıyor… (10-20 saniye sürebilir)" android:textColor="#4B5563" android:textSize="16sp" />
+
+<LinearLayout android:id="@+id/quizBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+
+<ProgressBar android:id="@+id/bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" />
+
+<TextView android:id="@+id/tvQuestion" style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:textColor="#1F2937" android:textSize="19sp" android:textStyle="bold" />
+
+<LinearLayout android:id="@+id/options" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+
+<TextView android:id="@+id/tvExplain" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:background="@drawable/bg_chip" android:padding="14dp" android:textColor="#1E3A8A" android:textSize="15sp" android:visibility="gone" />
+
+<Button android:id="@+id/btnNext" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="14dp" android:visibility="gone" />
+
+</LinearLayout>
+
+<LinearLayout android:id="@+id/resultBox" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_horizontal" android:orientation="vertical" android:visibility="gone">
+
+<TextView android:id="@+id/tvScore" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textColor="#2563EB" android:textSize="56sp" android:textStyle="bold" />
+
+<TextView android:id="@+id/tvVerdict" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#1F2937" android:textSize="18sp" android:textStyle="bold" />
+
+<TextView android:id="@+id/tvWeak" style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:textColor="#374151" android:textSize="15sp" />
+
+<Button android:id="@+id/btnTalk" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="16dp" android:text="Yanlışlarımı anlat" />
+
+<Button android:id="@+id/btnDone" style="@style/BtnAlt" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:text="Kapat" />
+
+</LinearLayout>
+
+</LinearLayout>
+
+</ScrollView>
+
+</LinearLayout>
+

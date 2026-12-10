@@ -25,6 +25,7 @@ class DecksActivity : Activity() {
         topic = findViewById(R.id.topic)
         btn = findViewById(R.id.btnCreate)
         btn.setOnClickListener { create() }
+        intent.getStringExtra("auto")?.let { if (it.isNotBlank()) { topic.setText(it); create() } }
     }
 
     override fun onResume() {
