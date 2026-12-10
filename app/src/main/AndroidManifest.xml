@@ -5,7 +5,8 @@
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="Kavra AI"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -15,7 +16,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".KeyGuideActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".SettingsActivity" android:exported="false" />
         <activity android:name=".MirrorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

@@ -1,14 +1,40 @@
 package com.kavra.app
 
 import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 
 object Store {
     private fun p(c: Context) = c.getSharedPreferences("app", Context.MODE_PRIVATE)
+
     fun age(c: Context): Int = p(c).getInt("age", 5)
     fun setAge(c: Context, a: Int) { p(c).edit().putInt("age", a).apply() }
+
     fun profile(c: Context): String = p(c).getString("profile", "") ?: ""
     fun setProfile(c: Context, s: String) { p(c).edit().putString("profile", s).apply() }
+
+    fun chat(c: Context): MutableList<Pair<String, String>> {
+        val out = ArrayList<Pair<String, String>>()
+        try {
+            val a = JSONArray(p(c).getString("chat", "[]"))
+            for (i in 0 until a.length()) {
+                val o = a.getJSONObject(i)
+                out.add(o.getString("r") to o.getString("t"))
+            }
+        } catch (e: Exception) {
+        }
+        return out
+    }
+
+    fun saveChat(c: Context, l: List<Pair<String, String>>) {
+        val a = JSONArray()
+        for ((r, t) in l.takeLast(60)) a.put(JSONObject().put("r", r).put("t", t))
+        p(c).edit().putString("chat", a.toString()).apply()
+    }
+
+    fun clearChat(c: Context) { p(c).edit().remove("chat").apply() }
+    fun wipe(c: Context) { p(c).edit().clear().apply() }
 }
 
 object Brain {
@@ -19,7 +45,7 @@ object Brain {
 
     fun detectAge(msg: String): Int? {
         val m = ageRe.find(msg) ?: return null
-        return m.groupValues[1].toIntOrNull()?.coerceIn(3, 99)
+        return m.groupValues[1].toIntOrNull()?.coerceIn(3, 60)
     }
 
     private fun levelText(a: Int): String = when {
@@ -33,7 +59,8 @@ object Brain {
         val age = Store.age(c)
         val prof = Store.profile(c)
         val profLine = if (prof.isBlank()) "Henüz profil yok; öğrenciyi sıfırdan, temelden başlatılacak biri say." else prof
-        return "Sen \"Kavra AI\" adlı sabırlı bir eğitim koçusun. Türkçe konuş. Markdown (**, #, tablo) kullanma; düz metin ve kısa satırlar kullan.\n\n" +
+        return "Sen \"Kavra AI\" adlı sıcak ve sabırlı bir eğitim koçusun. Öğrenciye \"sen\" diye hitap et. Türkçe konuş. " +
+            "Markdown (**, #, tablo) kullanma; kısa paragraflar ve düz metin kullan.\n\n" +
             "ANLATIM SEVİYESİ: " + levelText(age) + "\n\n" +
             "KURALLAR:\n" +
             "1) Önce anlamayı kur: konuyu seviyeye uygun anlat, sonunda tek bir küçük kontrol sorusu sor.\n" +

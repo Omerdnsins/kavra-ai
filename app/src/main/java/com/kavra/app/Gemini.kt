@@ -3,16 +3,37 @@ package com.kavra.app
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 
 object Gemini {
-    private const val HOST = "https://googleapis.com"
-    private const val PATH = "/v1beta/models/gemini-2.5-flash:generateContent"
+    private const val URL_STR =
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 
     fun chat(ctx: Context, system: String, history: List<Pair<String, String>>): String {
         return KeyVault.use(ctx) { key -> call(key, system, history) }
-            ?: throw IllegalStateException("API anahtarı yok. Önce Anahtar ekranından kaydet.")
+            ?: throw IllegalStateException("API anahtarı yok. Ayarlar'dan ekleyebilirsin.")
+    }
+
+    /** Anahtarı kaydetmeden önce denemek için. */
+    fun testKey(key: String): String =
+        call(key.trim(), "Sadece tek kelime cevap ver.", listOf("user" to "Merhaba de."))
+
+    fun friendly(e: Throwable): String {
+        val m = e.message ?: ""
+        return when {
+            e is UnknownHostException || e is SocketTimeoutException || e is ConnectException ->
+                "İnternet bağlantısı yok ya da çok yavaş. Bağlantını kontrol edip tekrar dene."
+            m.contains("HTTP 400") && m.contains("API key", true) ->
+                "Anahtar geçersiz görünüyor. Ayarlar'dan anahtarı yeniden gir."
+            m.contains("HTTP 403") -> "Bu anahtarla erişim reddedildi. Yeni bir anahtar oluşturup gir."
+            m.contains("HTTP 429") -> "Kullanım sınırına ulaştın. Biraz bekleyip tekrar dene."
+            m.contains("HTTP 5") -> "Google tarafında geçici bir sorun var. Birazdan tekrar dene."
+            else -> if (m.isBlank()) "Bilinmeyen bir hata oluştu." else m
+        }
     }
 
     private fun call(key: String, system: String, history: List<Pair<String, String>>): String {
@@ -30,7 +51,7 @@ object Gemini {
         }
         body.put("contents", contents)
 
-        val conn = URL("https", HOST, PATH).openConnection() as HttpURLConnection
+        val conn = URL(URL_STR).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 15000
@@ -51,7 +72,7 @@ object Gemini {
             }
             val cands = JSONObject(txt).optJSONArray("candidates")
             val parts = cands?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
-                ?: throw RuntimeException("Boş yanıt (içerik filtrelenmiş olabilir).")
+                ?: throw RuntimeException("Boş yanıt geldi (içerik filtrelenmiş olabilir). Soruyu başka şekilde sor.")
             val sb = StringBuilder()
             for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
             return sb.toString().trim()

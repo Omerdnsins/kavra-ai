@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F6FA" android:orientation="vertical">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_header" android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Anahtar Sihirbazı" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Kavra'nın çalışması için ücretsiz bir Google Gemini anahtarı gerekir." android:textColor="#CFE0FF" android:textSize="13sp" />
+</LinearLayout>
+<ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Anahtar, yapay zekâya soru sorma iznin gibidir. 1 dakikada alabilirsin:" android:textColor="#374151" android:textSize="15sp" />
+<LinearLayout android:id="@+id/steps" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="vertical" />
+<Button android:id="@+id/btnOpen" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:text="Google AI Studio'yu aç" />
+<LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:orientation="vertical">
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Anahtarını buraya yapıştır" android:textColor="#1F2937" android:textSize="16sp" android:textStyle="bold" />
+<EditText android:id="@+id/keyInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="AIza..." android:importantForAutofill="no" android:inputType="textPassword|textNoSuggestions" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+<Button android:id="@+id/btnPaste" style="@style/BtnAlt" android:layout_width="0dp" android:layout_height="48dp" android:layout_marginRight="8dp" android:layout_weight="1" android:text="Yapıştır" />
+<Button android:id="@+id/btnSave" style="@style/BtnPrimary" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="2" android:text="Kaydet ve Test Et" />
+</LinearLayout>
+<TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="#374151" android:textSize="15sp" />
+</LinearLayout>
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="🔒 Anahtar telefonunda şifreli saklanır, bir daha ekranda gösterilmez ve yalnızca Google'a gönderilir. Başka hiçbir sunucu yok." android:textColor="#6B7280" android:textSize="13sp" />
+</LinearLayout>
+</ScrollView>
+</LinearLayout>
