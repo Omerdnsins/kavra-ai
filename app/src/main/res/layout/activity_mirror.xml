@@ -1,12 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#FAFAF7">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Ayna Testi" android:textSize="20sp" android:textStyle="bold" />
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="1) Aşağıdaki metni kopyala ve daha önce kullandığın ChatGPT/Gemini'ye yapıştır.\n2) Aldığın cevabı en alttaki kutuya yapıştır ve Analiz Et'e bas." />
-<TextView android:id="@+id/promptText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:background="#EEEEEE" android:padding="10dp" android:textIsSelectable="true" />
-<Button android:id="@+id/btnCopy" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Promptu Kopyala" />
-<EditText android:id="@+id/reportInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="top" android:hint="Aldığın cevabı buraya yapıştır" android:inputType="textMultiLine" android:minLines="6" />
-<Button android:id="@+id/btnAnalyze" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Analiz Et ve Profili Kaydet" />
-<TextView android:id="@+id/result" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textIsSelectable="true" android:textSize="15sp" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F4F6FA"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#1E3A8A"
+        android:padding="16dp"
+        android:text="Ayna Testi"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="1) Aşağıdaki metni kopyala ve daha önce kullandığın ChatGPT/Gemini'ye yapıştır.\n2) Aldığın cevabı en alttaki kutuya yapıştır ve Analiz Et'e bas."
+                android:textColor="#374151"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/promptText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:padding="14dp"
+                android:textColor="#1F2937"
+                android:textIsSelectable="true"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/btnCopy"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn_alt"
+                android:stateListAnimator="@null"
+                android:text="Promptu Kopyala"
+                android:textAllCaps="false"
+                android:textColor="#1E3A8A" />
+
+            <EditText
+                android:id="@+id/reportInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_card"
+                android:gravity="top"
+                android:hint="Aldığın cevabı buraya yapıştır"
+                android:inputType="textMultiLine"
+                android:minLines="6"
+                android:padding="14dp" />
+
+            <Button
+                android:id="@+id/btnAnalyze"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_btn"
+                android:stateListAnimator="@null"
+                android:text="Analiz Et ve Profili Kaydet"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF" />
+
+            <TextView
+                android:id="@+id/result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:textColor="#1F2937"
+                android:textIsSelectable="true"
+                android:textSize="15sp" />
+        </LinearLayout>
+    </ScrollView>
 </LinearLayout>
-</ScrollView>
