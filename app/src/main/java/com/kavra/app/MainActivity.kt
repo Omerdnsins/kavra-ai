@@ -7,6 +7,9 @@ import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import java.util.Locale
+import android.speech.tts.TextToSpeech
+import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -33,6 +36,9 @@ class MainActivity : Activity() {
     private val phrases = listOf("Bunu daha basit anlat", "Bir örnek verir misin?", "Beni bu konuda ölç")
     private val imgRe = Regex("\\[\\[img:[A-Za-z0-9]+\\]\\]")
     private val pick = 71
+    private val voiceReq = 72
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private var pendingB64: String? = null
     private var pendingThumb: Bitmap? = null
     private var welcome: View? = null
@@ -62,6 +68,14 @@ class MainActivity : Activity() {
             startActivity(Intent(this, DecksActivity::class.java))
         }
         findViewById<Button>(R.id.btnPhoto).setOnClickListener { pickPhoto() }
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale("tr", "TR"))
+                ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+            }
+        }
+        findViewById<Button>(R.id.btnMic).setOnClickListener { startVoiceInput() }
+
         findViewById<Button>(R.id.btnRemoveImg).setOnClickListener { clearPending() }
         send.setOnClickListener { sendMsg(input.text.toString()) }
         history.addAll(Store.chat(this))
@@ -139,8 +153,48 @@ class MainActivity : Activity() {
             .onFailure { addBubble("⚠ Fotoğraf seçici açılamadı.", false) }
     }
 
+    
+    private fun startVoiceInput() {
+        if (busy) return
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Kavra seni dinliyor…")
+        runCatching { startActivityForResult(i, voiceReq) }
+            .onFailure { Toast.makeText(this, "Bu cihazda sesli yazma desteklenmiyor.", Toast.LENGTH_SHORT).show() }
+    }
+
+    private fun speakText(raw: String) {
+        if (!ttsReady) {
+            Toast.makeText(this, "Sesli okuma motoru hazır değil veya Türkçe dili yüklü değil.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (tts?.isSpeaking == true) {
+            tts?.stop()
+            return
+        }
+        val clean = raw.replace(Regex("[#*•📷]"), " ").trim()
+        tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
+    }
+
+    override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
+        super.onDestroy()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == voiceReq && resultCode == RESULT_OK) {
+            val matches = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spoken = matches?.firstOrNull()?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                val cur = input.text.toString().trim()
+                input.setText(if (cur.isEmpty()) spoken else "$cur $spoken")
+                input.setSelection(input.text.length)
+            }
+            return
+        }
         if (requestCode != pick || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         previewBar.visibility = View.VISIBLE
@@ -458,6 +512,20 @@ class MainActivity : Activity() {
         lp.gravity = if (mine) Gravity.END else Gravity.START
         tv.layoutParams = lp
         chat.addView(tv)
+        if (!mine && !text.startsWith("⚠") && text != "Kavra düşünüyor…") {
+            val listenBtn = TextView(this)
+            listenBtn.text = "🔊 Dinle / Durdur"
+            listenBtn.textSize = 12f
+            listenBtn.setTextColor(0xFF2563EB.toInt())
+            listenBtn.setPadding((10 * d).toInt(), (2 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
+            listenBtn.setOnClickListener { speakText(tv.text.toString()) }
+            val blp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            blp.leftMargin = m
+            blp.gravity = Gravity.START
+            chat.addView(listenBtn, blp)
+        }
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
         return tv
     }
