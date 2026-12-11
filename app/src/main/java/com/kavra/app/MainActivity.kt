@@ -1,6 +1,7 @@
 package com.kavra.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Typeface
@@ -38,6 +39,7 @@ class MainActivity : Activity() {
     private var typing: View? = null
     private var actions: View? = null
     private var busy = false
+    private var sessionId = UUID.randomUUID().toString()
     private var asked = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +56,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnSettings).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        findViewById<Button>(R.id.btnHistory).setOnClickListener { showHistoryDialog() }
         findViewById<Button>(R.id.btnNew).setOnClickListener { newChat() }
         findViewById<Button>(R.id.btnCards).setOnClickListener {
             startActivity(Intent(this, DecksActivity::class.java))
@@ -112,6 +115,8 @@ class MainActivity : Activity() {
 
     private fun newChat() {
         if (busy) return
+        if (history.isNotEmpty()) ChatHistory.saveSession(this, sessionId, history)
+        sessionId = UUID.randomUUID().toString()
         history.clear()
         Store.clearChat(this)
         ImageStore.clear()
@@ -274,6 +279,7 @@ class MainActivity : Activity() {
                 r.onSuccess {
                     history.add("model" to it)
                     Store.saveChat(this, history)
+                    ChatHistory.saveSession(this, sessionId, history)
                     addBubble(it, false)
                     if (!hw) addActions()
                 }.onFailure {
@@ -455,4 +461,45 @@ class MainActivity : Activity() {
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
         return tv
     }
+
+    private fun showHistoryDialog() {
+        if (busy) return
+        val list = ChatHistory.getAll(this)
+        if (list.isEmpty()) {
+            Toast.makeText(this, "Henüz kayıtlı sohbet geçmişi yok.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = list.map { "${it.title}\n(${it.date})" }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("Geçmiş Sohbetler (Silmek için basılı tut)")
+            .setItems(labels) { _, which ->
+                val selected = list[which]
+                if (history.isNotEmpty()) ChatHistory.saveSession(this, sessionId, history)
+                sessionId = selected.id
+                history.clear()
+                history.addAll(selected.messages)
+                Store.saveChat(this, history)
+                ImageStore.clear()
+                clearPending()
+                resetViews()
+                for ((r, t) in history) addBubble(shown(t), r == "user")
+                if (history.isNotEmpty() && history.last().first == "model" && !Hw.on(this)) addActions()
+            }
+            .setNegativeButton("Kapat", null)
+            .show()
+            .listView.setOnItemLongClickListener { _, _, pos, _ ->
+                val target = list[pos]
+                AlertDialog.Builder(this)
+                    .setTitle("Sohbeti Sil")
+                    .setMessage("\"${target.title}\" silinsin mi?")
+                    .setPositiveButton("Sil") { _, _ ->
+                        ChatHistory.deleteSession(this, target.id)
+                        Toast.makeText(this, "Sohbet silindi.", Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("Vazgeç", null)
+                    .show()
+                true
+            }
+    }
+
 }
