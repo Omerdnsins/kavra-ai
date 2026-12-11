@@ -9,16 +9,24 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
 
+/** Seçilen fotoğraflar yalnızca bu oturumda RAM'de tutulur. */
+object ImageStore {
+    private val map = HashMap<String, String>()
+    fun put(id: String, b64: String) { map[id] = b64 }
+    fun get(id: String): String? = map[id]
+    fun clear() { map.clear() }
+}
+
 object Gemini {
     private const val URL_STR =
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+    private val imgRe = Regex("\\[\\[img:([A-Za-z0-9]+)\\]\\]")
 
     fun chat(ctx: Context, system: String, history: List<Pair<String, String>>): String {
         return KeyVault.use(ctx) { key -> call(key, system, history) }
             ?: throw IllegalStateException("API anahtarı yok. Ayarlar'dan ekleyebilirsin.")
     }
 
-    /** Anahtarı kaydetmeden önce denemek için. */
     fun testKey(key: String): String =
         call(key.trim(), "Sadece tek kelime cevap ver.", listOf("user" to "Merhaba de."))
 
@@ -43,11 +51,26 @@ object Gemini {
             JSONObject().put("parts", JSONArray().put(JSONObject().put("text", system)))
         )
         val contents = JSONArray()
-        for ((role, text) in history) {
-            contents.put(
-                JSONObject().put("role", role)
-                    .put("parts", JSONArray().put(JSONObject().put("text", text)))
-            )
+        for ((idx, pair) in history.withIndex()) {
+            val role = pair.first
+            val text = pair.second
+            val parts = JSONArray()
+            if (idx >= history.size - 6) {
+                for (m in imgRe.findAll(text)) {
+                    val b = ImageStore.get(m.groupValues[1])
+                    if (b != null) {
+                        parts.put(
+                            JSONObject().put(
+                                "inline_data",
+                                JSONObject().put("mime_type", "image/jpeg").put("data", b)
+                            )
+                        )
+                    }
+                }
+            }
+            val clean = imgRe.replace(text, "").trim()
+            parts.put(JSONObject().put("text", if (clean.isEmpty()) "(fotoğraf)" else clean))
+            contents.put(JSONObject().put("role", role).put("parts", parts))
         }
         body.put("contents", contents)
 
@@ -55,7 +78,7 @@ object Gemini {
         try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 15000
-            conn.readTimeout = 90000
+            conn.readTimeout = 120000
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.setRequestProperty("x-goog-api-key", key)
@@ -71,10 +94,10 @@ object Gemini {
                 throw RuntimeException("HTTP $code: $msg")
             }
             val cands = JSONObject(txt).optJSONArray("candidates")
-            val parts = cands?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
+            val outParts = cands?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
                 ?: throw RuntimeException("Boş yanıt geldi (içerik filtrelenmiş olabilir). Soruyu başka şekilde sor.")
             val sb = StringBuilder()
-            for (i in 0 until parts.length()) sb.append(parts.getJSONObject(i).optString("text"))
+            for (i in 0 until outParts.length()) sb.append(outParts.getJSONObject(i).optString("text"))
             return sb.toString().trim()
         } finally {
             conn.disconnect()
