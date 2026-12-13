@@ -15,13 +15,13 @@ data class ChatSession(
 )
 
 object ChatHistory {
-    private fun p(c: Context) = c.getSharedPreferences("chat_history", Context.MODE_PRIVATE)
+    private fun p(c: Context) = KeyVault.securePrefs(c, "chat_history_sec")
 
     fun saveSession(c: Context, id: String, messages: List<Pair<String, String>>) {
         if (messages.isEmpty()) return
         val firstUser = messages.firstOrNull { it.first == "user" }?.second
-            ?.replace(Regex("\\[\\[img:[A-Za-z0-9]+\\]\\]"), "")?.trim()
-            ?.take(45)?.ifEmpty { "Görsel Sohbet" } ?: "Sohbet"
+            ?.replace(Regex("\\[\\[media:[A-Za-z0-9]+\\]\\]"), "")?.trim()
+            ?.take(45)?.ifEmpty { "Dosya / Görsel Sohbet" } ?: "Sohbet"
         val dateStr = SimpleDateFormat("dd MMM HH:mm", Locale("tr")).format(Date())
 
         val arr = JSONArray(p(c).getString("sessions", "[]"))
@@ -59,14 +59,7 @@ object ChatHistory {
                     val m = msgArr.getJSONObject(j)
                     msgs.add(m.getString("r") to m.getString("t"))
                 }
-                out.add(
-                    ChatSession(
-                        obj.getString("id"),
-                        obj.getString("title"),
-                        obj.optString("date", ""),
-                        msgs
-                    )
-                )
+                out.add(ChatSession(obj.getString("id"), obj.getString("title"), obj.optString("date", ""), msgs))
             }
         } catch (_: Exception) {}
         return out

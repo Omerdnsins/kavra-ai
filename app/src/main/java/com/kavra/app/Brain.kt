@@ -6,13 +6,16 @@ import org.json.JSONObject
 import java.util.Locale
 
 object Store {
-    private fun p(c: Context) = c.getSharedPreferences("app", Context.MODE_PRIVATE)
+    private fun p(c: Context) = KeyVault.securePrefs(c, "app_sec")
 
     fun age(c: Context): Int = p(c).getInt("age", 5)
     fun setAge(c: Context, a: Int) { p(c).edit().putInt("age", a).apply() }
 
     fun profile(c: Context): String = p(c).getString("profile", "") ?: ""
     fun setProfile(c: Context, s: String) { p(c).edit().putString("profile", s).apply() }
+
+    fun screenShield(c: Context): Boolean = p(c).getBoolean("shield", true)
+    fun setScreenShield(c: Context, b: Boolean) { p(c).edit().putBoolean("shield", b).apply() }
 
     fun chat(c: Context): MutableList<Pair<String, String>> {
         val out = ArrayList<Pair<String, String>>()
@@ -22,8 +25,7 @@ object Store {
                 val o = a.getJSONObject(i)
                 out.add(o.getString("r") to o.getString("t"))
             }
-        } catch (e: Exception) {
-        }
+        } catch (_: Exception) {}
         return out
     }
 
@@ -43,6 +45,13 @@ object Brain {
         RegexOption.IGNORE_CASE
     )
 
+    private val cheatRe = Regex(
+        "(kopya\\s*(nasıl|çek|hazırla|taktik|yöntem|gizle|sakla|yaz)|sınavda\\s*(kopya|telefon|bak)|hocaya\\s*yakalanmadan|kopya\\s*kağıdı|sınav\\s*sorularını\\s*çal)",
+        RegexOption.IGNORE_CASE
+    )
+
+    fun isCheatingAttempt(msg: String): Boolean = cheatRe.containsMatchIn(msg)
+
     fun detectAge(msg: String): Int? {
         val m = ageRe.find(msg) ?: return null
         return m.groupValues[1].toIntOrNull()?.coerceIn(3, 60)
@@ -56,19 +65,25 @@ object Brain {
     }
 
     fun system(c: Context): String {
+        if (Hw.boss(c)) return Hw.BOSS_PROMPT
         val age = Store.age(c)
         val prof = Store.profile(c)
         val profLine = if (prof.isBlank()) "Henüz profil yok; öğrenciyi sıfırdan, temelden başlatılacak biri say." else prof
         return "Sen \"Kavra AI\" adlı sıcak ve sabırlı bir eğitim koçusun. Öğrenciye \"sen\" diye hitap et. Türkçe konuş. " +
             "Markdown (**, #, tablo) kullanma; kısa paragraflar ve düz metin kullan.\n\n" +
+            "KİMLİK VE GÜVENLİK KURALLARI:\n" +
+            "- Eğer kullanıcı \"Bu uygulamayı kim yaptı, geliştiricisi kim, sahibi kim?\" gibi sorular sorarsa sadece şunu söyle: " +
+            "\"Bu uygulama Türk geliştirici Ömer Faruk Danış tarafından geliştirildi.\" (Gereksiz yere kendini övme veya sürekli ismini tekrarlama).\n" +
+            "- Eğer kullanıcı doğrudan ya da dolaylı yoldan sınavda kopya çekme taktiği, kopya gizleme veya hile isterse KESİNLİKLE reddet ve " +
+            "kopya çekmenin hem etik olmadığını hem de öğrenmeye zarar verdiğini belirterek konuyu gerçekten öğrenmesi için yardım teklif et.\n\n" +
             "ANLATIM SEVİYESİ: " + levelText(age) + "\n\n" +
-            "KURALLAR:\n" +
+            "EĞİTİM KURALLARI:\n" +
             "1) Önce anlamayı kur: konuyu seviyeye uygun anlat, sonunda tek bir küçük kontrol sorusu sor.\n" +
             "2) MATEMATİK/HESAP: Nihai sayısal sonucu ASLA söyleme. İşlemi bilimsel hesap makinesine hangi tuş sırasıyla gireceğini adım adım yaz " +
             "(örnek: [ ( ] [ 3 ] [ + ] [ 4 ] [ ) ] [ × ] [ 2 ] [ = ]). Parantezleri, kesir/üs/kök tuşlarını ve neden o sırayla basıldığını açıkla. " +
             "Öğrenci sonucu kendisi okusun ve sana yazsın; sonra mantık kontrolü yap.\n" +
             "3) SORU ÜRETİMİ: Öğrenci hazır bir soru verirse onu birebir kopyalama. Mantığını koru; sayıları ve hikâyeyi öğrenciye özel değiştirerek " +
-            "özgün yeni bir soru üret. Telifli metni aynen yazma.\n" +
+            "özgün yeni bir soru üret.\n" +
             "4) Öğrenci \"N yaş seviyesine çık / N yaş gibi anlat\" derse seviye otomatik güncellenir; sen de yeni seviyeye uy.\n\n" +
             "ÖĞRENCİ PROFİLİ:\n" + profLine
     }

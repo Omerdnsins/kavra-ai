@@ -7,13 +7,13 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 
 object Images {
-    private const val MAX = 1500
+    private const val MAX = 1400
 
-    /** Fotoğrafı küçültür, döndürür; (base64 JPEG, küçük önizleme) verir. */
     fun prepare(c: Context, uri: Uri): Pair<String, Bitmap> {
         val cr = c.contentResolver
         val bounds = BitmapFactory.Options()
@@ -29,20 +29,39 @@ object Images {
 
         val m = Matrix()
         val scale = MAX.toFloat() / maxOf(bmp.width, bmp.height)
-        if (scale < 1f) m.postScale(scale, scale)
-        val rot = rotation(c, uri)
-        if (rot != 0) m.postRotate(rot.toFloat())
-        if (!m.isIdentity) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
-
+        if (scale  {
+        var bmp = bmpInput
+        val scale = MAX.toFloat() / maxOf(bmp.width, bmp.height)
+        if (scale < 1f) {
+            bmp = Bitmap.createScaledBitmap(bmp, maxOf(1, (bmp.width * scale).toInt()), maxOf(1, (bmp.height * scale).toInt()), true)
+        }
         val out = ByteArrayOutputStream()
         bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
         val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
 
-        val ts = 480f / maxOf(bmp.width, bmp.height)
+        val ts = 360f / maxOf(bmp.width, bmp.height)
         val thumb = if (ts < 1f)
             Bitmap.createScaledBitmap(bmp, maxOf(1, (bmp.width * ts).toInt()), maxOf(1, (bmp.height * ts).toInt()), true)
         else bmp
         return b64 to thumb
+    }
+
+    fun preparePdf(c: Context, uri: Uri): Pair<String, String> {
+        val cr = c.contentResolver
+        var name = "belge.pdf"
+        cr.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) name = cursor.getString(idx) ?: name
+            }
+        }
+        val bytes = cr.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw RuntimeException("PDF dosyası okunamadı")
+        if (bytes.size > 15 * 1024 * 1024) {
+            throw RuntimeException("PDF dosyası 15 MB'dan büyük olamaz.")
+        }
+        val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+        return b64 to name
     }
 
     private fun rotation(c: Context, uri: Uri): Int {

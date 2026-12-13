@@ -8,7 +8,7 @@ class Card(val q: String, val a: String, var box: Int = 0)
 class Deck(val name: String, val cards: MutableList<Card>)
 
 object Decks {
-    private fun p(c: Context) = c.getSharedPreferences("cards", Context.MODE_PRIVATE)
+    private fun p(c: Context) = KeyVault.securePrefs(c, "cards_sec")
 
     fun load(c: Context): MutableList<Deck> {
         val out = ArrayList<Deck>()
@@ -24,8 +24,7 @@ object Decks {
                 }
                 out.add(Deck(o.getString("name"), cs))
             }
-        } catch (e: Exception) {
-        }
+        } catch (_: Exception) {}
         return out
     }
 
@@ -39,11 +38,8 @@ object Decks {
         p(c).edit().putString("decks", arr.toString()).apply()
     }
 
-    fun wipe(c: Context) {
-        p(c).edit().clear().apply()
-    }
+    fun wipe(c: Context) { p(c).edit().clear().apply() }
 
-    /** Gemini cevabından kartları ayıklar. */
     fun parse(raw: String): List<Card> {
         val s = raw.indexOf('[')
         val e = raw.lastIndexOf(']')
@@ -57,8 +53,7 @@ object Decks {
                 val a = o.optString("a").trim()
                 if (q.isNotEmpty() && a.isNotEmpty()) out.add(Card(q, a))
             }
-        } catch (ex: Exception) {
-        }
+        } catch (_: Exception) {}
         return out
     }
 }
