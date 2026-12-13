@@ -172,14 +172,14 @@ class MainActivity : Activity() {
         val d = resources.displayMetrics.density
         for (item in pendingItems) {
             if (item.thumb != null) {
-                val iv = ImageView(this)
+                val iv = ImageView(this@MainActivity)
                 iv.setImageBitmap(item.thumb)
                 iv.scaleType = ImageView.ScaleType.CENTER_CROP
                 val lp = LinearLayout.LayoutParams((54 * d).toInt(), (54 * d).toInt())
                 lp.rightMargin = (8 * d).toInt()
                 previewContainer.addView(iv, lp)
             } else {
-                val badge = TextView(this)
+                val badge = TextView(this@MainActivity)
                 badge.text = "📄 ${item.label.take(18)}"
                 badge.textSize = 13f
                 badge.setTextColor(0xFF1E3A8A.toInt())
@@ -376,7 +376,7 @@ class MainActivity : Activity() {
         removeActions()
         val d = resources.displayMetrics.density
         val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
         val ph = (14 * d).toInt(); val pv = (8 * d).toInt()
         val items = listOf(
             "💡 Daha basit anlat" to { sendMsg("Bunu daha basit anlat") },
@@ -464,4 +464,59 @@ class MainActivity : Activity() {
             }
         }.start()
     }
+
+    private fun toggleHw() {
+        val now = !Hw.on(this)
+        Hw.setOn(this, now)
+        history.clear(); Store.clearChat(this); ImageStore.clear(); clearPending(); resetViews(); updateLevel()
+        if (now) {
+            addBubble("Sinirsiz Odev Modu acildi. Coklu fotograf, kamera veya PDF ekleyip gonder. Kapatmak icin sifreyi tekrar yaz.", false)
+        } else {
+            Toast.makeText(this, "Odev modu kapandi", Toast.LENGTH_SHORT).show()
+            showWelcome()
+        }
+    }
+
+    private fun toggleBoss() {
+        val now = !Hw.boss(this)
+        Hw.setBoss(this, now)
+        history.clear(); Store.clearChat(this); ImageStore.clear(); clearPending(); resetViews(); updateLevel()
+        if (now) {
+            addBubble("Hos geldin Omer Faruk Danis! Patron Ozel Modu aktif. Tum kisitlamalar kaldirildi.", false)
+        } else {
+            Toast.makeText(this, "Patron modu kapandi", Toast.LENGTH_SHORT).show()
+            showWelcome()
+        }
+    }
+
+    private fun lastTopic(): String {
+        for (i in history.indices.reversed()) {
+            val (r, t) = history[i]
+            val st = shown(t)
+            if (r == "user" && st.length >= 8 && st !in phrases) return st.take(60)
+        }
+        return ""
+    }
+
+    private fun openCards() {
+        val i = Intent(this, DecksActivity::class.java)
+        val t = lastTopic()
+        if (t.isNotEmpty()) i.putExtra("auto", t)
+        startActivity(i)
+    }
+
+    private fun startMeasure(t: String) {
+        val topic = Measure.topic(t)
+        addBubble(t, true)
+        if (topic.isEmpty() && history.isEmpty()) {
+            addBubble("Hangi konuda olceyim? Ornegin: Kesirler konusunda beni olc.", false)
+            return
+        }
+        addBubble("Tamam, seni olcuyorum. 5 kisa soru hazirliyorum...", false)
+        val ctx = history.takeLast(8).joinToString("\n") {
+            (if (it.first == "user") "Ogrenci: " else "Kavra: ") + shown(it.second).take(500)
+        }
+        startActivity(Intent(this, QuizActivity::class.java).putExtra("topic", topic).putExtra("ctx", ctx))
+    }
+
 }

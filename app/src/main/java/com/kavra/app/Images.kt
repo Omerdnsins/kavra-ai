@@ -25,14 +25,21 @@ object Images {
             inPreferredConfig = Bitmap.Config.RGB_565
         }
         var bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-            ?: throw RuntimeException("Görsel açılamadı")
+            ?: throw RuntimeException("Gorsel acilamadi")
 
         val m = Matrix()
         val scale = MAX.toFloat() / maxOf(bmp.width, bmp.height)
-        if (scale  {
+        if (scale.compareTo(1f) == -1) m.postScale(scale, scale)
+        val rot = rotation(c, uri)
+        if (rot != 0) m.postRotate(rot.toFloat())
+        if (!m.isIdentity) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+        return compress(bmp)
+    }
+
+    fun prepareBitmap(bmpInput: Bitmap): Pair<String, Bitmap> {
         var bmp = bmpInput
         val scale = MAX.toFloat() / maxOf(bmp.width, bmp.height)
-        if (scale < 1f) {
+        if (scale.compareTo(1f) == -1) {
             bmp = Bitmap.createScaledBitmap(bmp, maxOf(1, (bmp.width * scale).toInt()), maxOf(1, (bmp.height * scale).toInt()), true)
         }
         return compress(bmp)
@@ -43,7 +50,7 @@ object Images {
         bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
         val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
         val ts = 360f / maxOf(bmp.width, bmp.height)
-        val thumb = if (ts < 1f)
+        val thumb = if (ts.compareTo(1f) == -1)
             Bitmap.createScaledBitmap(bmp, maxOf(1, (bmp.width * ts).toInt()), maxOf(1, (bmp.height * ts).toInt()), true)
         else bmp
         return b64 to thumb
@@ -58,13 +65,13 @@ object Images {
                 if (idx >= 0) name = cursor.getString(idx) ?: name
             }
         }
-        val bytes = cr.openInputStream(uri)?.use { it.readBytes() } ?: throw RuntimeException("PDF okunamadı")
-        if (bytes.size > 15 * 1024 * 1024) throw RuntimeException("PDF 15 MB sınırını aşıyor.")
+        val bytes = cr.openInputStream(uri)?.use { it.readBytes() } ?: throw RuntimeException("PDF okunamadi")
+        if (bytes.size > 15 * 1024 * 1024) throw RuntimeException("PDF 15 MB sinirini asiyor.")
         return Base64.encodeToString(bytes, Base64.NO_WRAP) to name
     }
 
     private fun rotation(c: Context, uri: Uri): Int {
-        if (Build.VERSION.SDK_INT < 24) return 0
+        if (Build.VERSION.SDK_INT.compareTo(24) == -1) return 0
         return try {
             c.contentResolver.openInputStream(uri)?.use {
                 when (ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
