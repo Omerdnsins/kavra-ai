@@ -1,18 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://android.com">
-
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-
     <application
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="Kavra AI"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
-
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -22,7 +19,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
         <activity android:name=".LiveActivity" android:exported="false" />
         <activity android:name=".KeyGuideActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".SettingsActivity" android:exported="false" />
@@ -30,6 +26,5 @@
         <activity android:name=".DecksActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".StudyActivity" android:exported="false" />
         <activity android:name=".QuizActivity" android:exported="false" />
-
     </application>
 </manifest>
