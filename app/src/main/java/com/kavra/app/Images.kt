@@ -16,14 +16,14 @@ object Images {
 
     fun prepare(c: Context, uri: Uri): Pair<String, Bitmap> {
         val cr = c.contentResolver
-        val bounds = BitmapFactory.Options()
-        bounds.inJustDecodeBounds = true
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX) sample *= 2
-        val opts = BitmapFactory.Options()
-        opts.inSampleSize = sample
-        opts.inPreferredConfig = Bitmap.Config.RGB_565
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.RGB_565
+        }
         var bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
             ?: throw RuntimeException("Görsel açılamadı")
 
@@ -35,10 +35,13 @@ object Images {
         if (scale < 1f) {
             bmp = Bitmap.createScaledBitmap(bmp, maxOf(1, (bmp.width * scale).toInt()), maxOf(1, (bmp.height * scale).toInt()), true)
         }
-        val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
-        val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        return compress(bmp)
+    }
 
+    private fun compress(bmp: Bitmap): Pair<String, Bitmap> {
+        val out = ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 80, out)
+        val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
         val ts = 360f / maxOf(bmp.width, bmp.height)
         val thumb = if (ts < 1f)
             Bitmap.createScaledBitmap(bmp, maxOf(1, (bmp.width * ts).toInt()), maxOf(1, (bmp.height * ts).toInt()), true)
@@ -55,13 +58,9 @@ object Images {
                 if (idx >= 0) name = cursor.getString(idx) ?: name
             }
         }
-        val bytes = cr.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw RuntimeException("PDF dosyası okunamadı")
-        if (bytes.size > 15 * 1024 * 1024) {
-            throw RuntimeException("PDF dosyası 15 MB'dan büyük olamaz.")
-        }
-        val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-        return b64 to name
+        val bytes = cr.openInputStream(uri)?.use { it.readBytes() } ?: throw RuntimeException("PDF okunamadı")
+        if (bytes.size > 15 * 1024 * 1024) throw RuntimeException("PDF 15 MB sınırını aşıyor.")
+        return Base64.encodeToString(bytes, Base64.NO_WRAP) to name
     }
 
     private fun rotation(c: Context, uri: Uri): Int {
@@ -75,8 +74,6 @@ object Images {
                     else -> 0
                 }
             } ?: 0
-        } catch (e: Exception) {
-            0
-        }
+        } catch (e: Exception) { 0 }
     }
 }

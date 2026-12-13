@@ -271,16 +271,16 @@ class MainActivity : Activity() {
     }
     private fun showWelcome() {
         val d = resources.displayMetrics.density
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val box = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
         val pad = (16 * d).toInt(); box.setPadding(pad, pad, pad, pad)
         box.background = GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = 20 * d; setStroke(1, 0xFFDDE2EA.toInt()) }
 
-        val title = TextView(this).apply {
+        val title = TextView(this@MainActivity).apply {
             text = "Merhaba, ben Kavra 👋"; textSize = 22f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF1E3A8A.toInt())
         }
         box.addView(title)
 
-        val sub = TextView(this).apply {
+        val sub = TextView(this@MainActivity).apply {
             text = "Şu an ${Store.age(this)} yaş seviyesinde anlatıyorum. Soldaki 📎 simgesinden çoklu fotoğraf, kamera veya PDF ekleyebilir; üstteki Live butonundan sesli sohbet başlatabilirsin."
             textSize = 15f; setTextColor(0xFF4B5563.toInt()); setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
         }
@@ -288,7 +288,7 @@ class MainActivity : Activity() {
 
         val ph = (14 * d).toInt(); val pv = (10 * d).toInt()
         for (c in listOf("Kesirleri öğret", "Üslü sayılar nedir?", "3 + 4 × 2 hesap makinesine nasıl yazılır?", "Kesirler konusunda beni ölç", "15 yaş seviyesine çık")) {
-            val chip = TextView(this).apply {
+            val chip = TextView(this@MainActivity).apply {
                 text = c; textSize = 15f; setTextColor(0xFF1E3A8A.toInt())
                 setBackgroundResource(R.drawable.bg_chip); setPadding(ph, pv, ph, pv); setOnClickListener { sendMsg(c) }
             }
@@ -304,7 +304,7 @@ class MainActivity : Activity() {
 
     private fun addImageBubble(bmp: Bitmap) {
         val d = resources.displayMetrics.density
-        val iv = ImageView(this).apply {
+        val iv = ImageView(this@MainActivity).apply {
             setImageBitmap(bmp); adjustViewBounds = true; maxWidth = (180 * d).toInt(); scaleType = ImageView.ScaleType.FIT_CENTER
         }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -314,7 +314,7 @@ class MainActivity : Activity() {
     }
     private fun addBubble(text: String, mine: Boolean): TextView {
         val d = resources.displayMetrics.density
-        val tv = TextView(this).apply {
+        val tv = TextView(this@MainActivity).apply {
             this.text = text.replace("**", "").replace(Regex("(?m)^\\s*\\* "), "• ")
             textSize = 16f; setLineSpacing(0f, 1.15f); setTextIsSelectable(true)
             maxWidth = resources.displayMetrics.widthPixels * 85 / 100
@@ -331,7 +331,7 @@ class MainActivity : Activity() {
         val m = (5 * d).toInt(); lp.setMargins(m, m, m, m); lp.gravity = if (mine) Gravity.END else Gravity.START
         chat.addView(tv, lp)
         if (!mine && !text.startsWith("⚠") && text != "Kavra düşünüyor…") {
-            val listenBtn = TextView(this).apply {
+            val listenBtn = TextView(this@MainActivity).apply {
                 this.text = "🔊 Dinle / Durdur"; textSize = 12f; setTextColor(0xFF2563EB.toInt())
                 setPadding((10 * d).toInt(), (2 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
                 setOnClickListener { speakText(tv.text.toString()) }
@@ -367,5 +367,101 @@ class MainActivity : Activity() {
                     .setNegativeButton("Vazgeç", null).show()
                 true
             }
+    }
+
+    private fun hideWelcome() { welcome?.let { chat.removeView(it) }; welcome = null }
+    private fun removeActions() { actions?.let { chat.removeView(it) }; actions = null }
+
+    private fun addActions() {
+        removeActions()
+        val d = resources.displayMetrics.density
+        val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val ph = (14 * d).toInt(); val pv = (8 * d).toInt()
+        val items = listOf(
+            "💡 Daha basit anlat" to { sendMsg("Bunu daha basit anlat") },
+            "🧩 Örnek ver" to { sendMsg("Bir örnek verir misin?") },
+            "🎯 Beni ölç" to { sendMsg("Beni bu konuda ölç") },
+            "🃏 Kart yap" to { openCards() }
+        )
+        for ((label, action) in items) {
+            val chip = TextView(this@MainActivity).apply {
+                text = label; textSize = 14f; setTextColor(0xFF1E3A8A.toInt())
+                setBackgroundResource(R.drawable.bg_chip); setPadding(ph, pv, ph, pv)
+                setOnClickListener { action() }
+            }
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.rightMargin = (8 * d).toInt()
+            row.addView(chip, lp)
+        }
+        hs.addView(row)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val m = (6 * d).toInt(); lp.setMargins(m, m, m, m)
+        chat.addView(hs, lp); actions = hs
+        scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+    }
+
+    private fun sendMsg(raw: String, allowMeasure: Boolean = true) {
+        val t = raw.trim()
+        if (busy) return
+        if (t.isEmpty() && pendingItems.isEmpty()) return
+
+        if (pendingItems.isEmpty() && Codes.isHwCode(t)) { input.setText(""); toggleHw(); return }
+        if (pendingItems.isEmpty() && Codes.isBossCode(t)) { input.setText(""); toggleBoss(); return }
+        if (!hasKey()) { startActivity(Intent(this, KeyGuideActivity::class.java)); return }
+
+        val boss = Hw.boss(this)
+        val hw = Hw.on(this)
+
+        if (!boss && Brain.isCheatingAttempt(t)) {
+            input.setText(""); hideWelcome()
+            addBubble(t, true)
+            addBubble("⚠️ Uyarı: Kavra AI sınavlarda kopya çekme taktikleri veya yöntemleri paylaşmaz. Konuyu gerçekten öğrenmek istersen sana adım adım anlatabilirim!", false)
+            return
+        }
+
+        val hasMedia = pendingItems.isNotEmpty()
+        input.setText(""); hideWelcome(); removeActions()
+
+        if (allowMeasure && !hw && !boss && !hasMedia && Measure.isMeasure(t)) { startMeasure(t); return }
+        if (!hw && !boss) { Brain.detectAge(t)?.let { Store.setAge(this, it); updateLevel() } }
+
+        val tagBuilder = StringBuilder()
+        if (hasMedia) {
+            for (item in pendingItems) {
+                val id = UUID.randomUUID().toString().replace("-", "").take(12)
+                ImageStore.put(MediaAttachment(id, item.mimeType, item.b64, item.label))
+                tagBuilder.append("[[media:$id]]")
+                if (item.thumb != null) addImageBubble(item.thumb)
+                else addBubble("📄 Ekli PDF: ${item.label}", true)
+            }
+            clearPending()
+        }
+
+        val fullMsg = tagBuilder.toString() + (if (t.isEmpty()) "Ekli dosyaları incele." else t)
+        if (t.isNotEmpty()) addBubble(t, true)
+        history.add("user" to fullMsg)
+        setBusy(true)
+        typing = addBubble("Kavra düşünüyor…", false).also { it.setTypeface(null, Typeface.ITALIC) }
+
+        val sys = when { boss -> Hw.BOSS_PROMPT; hw -> Hw.PROMPT; else -> Brain.system(this) }
+        val snap = ArrayList(history.takeLast(20))
+        Thread {
+            val r = runCatching { Gemini.chat(this, sys, snap) }
+            runOnUiThread {
+                typing?.let { chat.removeView(it) }
+                typing = null; setBusy(false)
+                r.onSuccess {
+                    history.add("model" to it)
+                    Store.saveChat(this, history)
+                    ChatHistory.saveSession(this, sessionId, history)
+                    addBubble(it, false)
+                    if (!hw && !boss) addActions()
+                }.onFailure {
+                    history.removeAt(history.size - 1)
+                    addBubble("⚠ " + Gemini.friendly(it), false)
+                }
+            }
+        }.start()
     }
 }
