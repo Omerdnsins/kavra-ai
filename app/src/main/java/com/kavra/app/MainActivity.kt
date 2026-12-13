@@ -281,7 +281,7 @@ class MainActivity : Activity() {
         box.addView(title)
 
         val sub = TextView(this@MainActivity).apply {
-            text = "Şu an ${Store.age(this)} yaş seviyesinde anlatıyorum. Soldaki 📎 simgesinden çoklu fotoğraf, kamera veya PDF ekleyebilir; üstteki Live butonundan sesli sohbet başlatabilirsin."
+            text = "Şu an ${Store.age(this@MainActivity)} yaş seviyesinde anlatıyorum. Soldaki 📎 simgesinden çoklu fotoğraf, kamera veya PDF ekleyebilir; üstteki Live butonundan sesli sohbet başlatabilirsin."
             textSize = 15f; setTextColor(0xFF4B5563.toInt()); setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
         }
         box.addView(sub)
