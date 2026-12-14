@@ -519,4 +519,59 @@ class MainActivity : Activity() {
         startActivity(Intent(this, QuizActivity::class.java).putExtra("topic", topic).putExtra("ctx", ctx))
     }
 
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data == null) return
+        when (requestCode) {
+            reqVoice -> {
+                val spoken = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrEmpty()) {
+                    val cur = input.text.toString().trim()
+                    input.setText(if (cur.isEmpty()) spoken else "$cur $spoken")
+                    input.setSelection(input.text.length)
+                }
+            }
+            reqCamera -> {
+                val bmp = data.extras?.get("data") as? Bitmap ?: return
+                Thread {
+                    runCatching { Images.prepareBitmap(bmp) }.onSuccess { (b64, thumb) ->
+                        runOnUiThread {
+                            pendingItems.add(PendingItem("image/jpeg", b64, thumb, "Kamera"))
+                            renderPreviews()
+                        }
+                    }
+                }.start()
+            }
+            reqMultiImg -> {
+                val uris = ArrayList<Uri>()
+                data.clipData?.let { cd -> for (i in 0 until cd.itemCount) uris.add(cd.getItemAt(i).uri) }
+                if (uris.isEmpty()) data.data?.let { uris.add(it) }
+                if (uris.isEmpty()) return
+                Thread {
+                    for (uri in uris) {
+                        runCatching { Images.prepare(this, uri) }.onSuccess { (b64, thumb) ->
+                            runOnUiThread {
+                                pendingItems.add(PendingItem("image/jpeg", b64, thumb, "Foto"))
+                                renderPreviews()
+                            }
+                        }
+                    }
+                }.start()
+            }
+            reqPdf -> {
+                val uri = data.data ?: return
+                Thread {
+                    runCatching { Images.preparePdf(this, uri) }.onSuccess { (b64, name) ->
+                        runOnUiThread {
+                            pendingItems.add(PendingItem("application/pdf", b64, null, name))
+                            renderPreviews()
+                        }
+                    }.onFailure { e ->
+                        runOnUiThread { addBubble("⚠ " + (e.message ?: "PDF okunamadi"), false) }
+                    }
+                }.start()
+            }
+        }
+    }
 }

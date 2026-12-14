@@ -30,7 +30,7 @@ if [ "$S" = "completed success" ]; then
   cp "$D" ~/storage/downloads/kavra.apk
   [ -n "$R" ] && cp "$R" ~/storage/downloads/kavra-kucuk.apk
   echo "HAZIR: Downloads/kavra.apk"
-  termux-open ~/storage/downloads/kavra.apk
+  su -c "cp ~/storage/downloads/kavra.apk /data/local/tmp/kavra.apk && pm install -r -d /data/local/tmp/kavra.apk && rm /data/local/tmp/kavra.apk"
 else
   echo "=== HATA OZETI (bunu bana yapistir) ==="
   gh run view "$ID" --log-failed | cut -f3- | cut -d' ' -f2- | grep -E "AndroidManifest|Manifest|What went wrong|^e: |error:|Execution failed|Could not|Unresolved|not found|FAILURE" -A4 | head -50
