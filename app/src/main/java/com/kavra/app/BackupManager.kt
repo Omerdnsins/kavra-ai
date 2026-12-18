@@ -6,10 +6,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object BackupManager {
-    fun exportData(c: Context): String {
+    fun exportData(c: Context, password: String): String {
         val root = JSONObject()
-        root.put("v", 1)
+        root.put("v", 2)
         root.put("age", Store.age(c))
+        root.put("xp", Store.xp(c))
+        root.put("streak", Store.streak(c))
         root.put("profile", Store.profile(c))
 
         val chatArr = JSONArray()
@@ -23,16 +25,31 @@ object BackupManager {
             decksArr.put(JSONObject().put("name", d.name).put("cards", ca))
         }
         root.put("decks", decksArr)
-        return "KAVRA_BACKUP::" + Base64.encodeToString(root.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+
+        val rawJson = root.toString()
+        return if (password.isNotBlank()) {
+            VaultCrypto.encryptText(rawJson, password.trim())
+        } else {
+            "KAVRA_BACKUP::" + Base64.encodeToString(rawJson.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        }
     }
 
-    fun importData(c: Context, raw: String): Boolean {
+    fun importData(c: Context, raw: String, password: String): Boolean {
         return try {
-            val clean = raw.trim().removePrefix("KAVRA_BACKUP::")
-            val jsonStr = String(Base64.decode(clean, Base64.DEFAULT), Charsets.UTF_8)
+            val trimmed = raw.trim()
+            val jsonStr = if (trimmed.startsWith("KVR_ENC_V2::")) {
+                if (password.isBlank()) return false
+                VaultCrypto.decryptText(trimmed, password.trim()) ?: return false
+            } else {
+                val clean = trimmed.removePrefix("KAVRA_BACKUP::")
+                String(Base64.decode(clean, Base64.DEFAULT), Charsets.UTF_8)
+            }
+
             val root = JSONObject(jsonStr)
             Store.setAge(c, root.optInt("age", 5))
             Store.setProfile(c, root.optString("profile", ""))
+            val savedXp = root.optInt("xp", 0)
+            if (savedXp > 0) Store.addXp(c, savedXp)
 
             val chatArr = root.optJSONArray("chat")
             if (chatArr != null) {

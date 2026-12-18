@@ -65,8 +65,9 @@ class StudyActivity : Activity() {
         setButtons(false)
         if (queue.isEmpty()) {
             finished = true
-            tvLabel.text = "BİTTİ"
-            tvCard.text = "🎉 Harikasın! Bu destedeki tüm kartları bildin."
+            Store.addXp(this, 25)
+            tvLabel.text = "BİTTİ (+25 XP)"
+            tvCard.text = "🎉 Harikasın! Bu destedeki tüm kartları bildin ve +25 XP kazandın!"
             tvHint.text = "Çıkmak için karta dokun"
             return
         }
@@ -74,6 +75,7 @@ class StudyActivity : Activity() {
         tvLabel.text = "SORU"
         tvCard.text = queue[0].q
         tvHint.text = "Cevabı görmek için karta dokun"
+        AnimHelper.slideFadeIn(tvCard)
     }
 
     private fun flip() {
@@ -81,12 +83,14 @@ class StudyActivity : Activity() {
             finish()
             return
         }
-        showingAnswer = !showingAnswer
-        style(showingAnswer)
-        tvLabel.text = if (showingAnswer) "CEVAP" else "SORU"
-        tvCard.text = if (showingAnswer) queue[0].a else queue[0].q
-        tvHint.text = if (showingAnswer) "Bildin mi?" else "Cevabı görmek için karta dokun"
-        setButtons(showingAnswer)
+        AnimHelper.flipCard(tvCard) {
+            showingAnswer = !showingAnswer
+            style(showingAnswer)
+            tvLabel.text = if (showingAnswer) "CEVAP" else "SORU"
+            tvCard.text = if (showingAnswer) queue[0].a else queue[0].q
+            tvHint.text = if (showingAnswer) "Bildin mi?" else "Cevabı görmek için karta dokun"
+            setButtons(showingAnswer)
+        }
     }
 
     private fun answer(known: Boolean) {

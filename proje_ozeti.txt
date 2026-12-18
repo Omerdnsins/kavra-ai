@@ -1,0 +1,57 @@
+=== KLASOR YAPISI ===
+.
+./app
+./app/src
+./app/src/main
+./app/build.gradle.kts
+./app/proguard-rules.pro
+./derle.sh
+./settings.gradle.kts
+./build.gradle.kts
+./gradle.properties
+./tum_kodlar.txt
+./proje_ozeti.txt
+
+=== GIT DURUMU ===
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   app/src/main/java/com/kavra/app/BackupManager.kt
+	modified:   app/src/main/java/com/kavra/app/Brain.kt
+	modified:   app/src/main/java/com/kavra/app/Codes.kt
+	modified:   app/src/main/java/com/kavra/app/LiveActivity.kt
+	modified:   app/src/main/java/com/kavra/app/MainActivity.kt
+	modified:   app/src/main/java/com/kavra/app/QuizActivity.kt
+	modified:   app/src/main/java/com/kavra/app/SettingsActivity.kt
+	modified:   app/src/main/java/com/kavra/app/StudyActivity.kt
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	app/src/main/java/com/kavra/app/AnimHelper.kt
+	app/src/main/java/com/kavra/app/CalcDialog.kt
+	app/src/main/java/com/kavra/app/CropActivity.kt
+	app/src/main/java/com/kavra/app/CropView.kt
+	app/src/main/java/com/kavra/app/LockActivity.kt
+	app/src/main/java/com/kavra/app/MindMapView.kt
+	app/src/main/java/com/kavra/app/MistakeBookActivity.kt
+	app/src/main/java/com/kavra/app/MistakeStore.kt
+	app/src/main/java/com/kavra/app/PlannerActivity.kt
+	app/src/main/java/com/kavra/app/PomodoroTimer.kt
+	app/src/main/java/com/kavra/app/TrollOverlay.kt
+	app/src/main/java/com/kavra/app/VaultCrypto.kt
+	app/src/main/java/com/kavra/app/WhiteboardView.kt
+	proje_ozeti.txt
+
+no changes added to commit (use "git add" and/or "git commit -a")
+
+=== SON COMMITLER ===
+4a51fbb fix all xml namespaces and maven url
+3e633dd add google maven mirror and gradle cache
+f6e2d98 fix media handlers, api url and auto root install
+f3039aa fix android xml namespace
+f0dd81f Son satir duzeltildi
+
+=== KOD DOSYALARI ===

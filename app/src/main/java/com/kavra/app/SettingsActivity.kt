@@ -6,9 +6,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputType
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -64,23 +66,41 @@ class SettingsActivity : Activity() {
             }
         }
         findViewById<Button>(R.id.btnExport).setOnClickListener {
-            val data = BackupManager.exportData(this)
-            val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-            cm.setPrimaryClip(ClipData.newPlainText("Kavra Yedek", data))
-            Toast.makeText(this, "Yedek panoya kopyalandı! İstediğin yere yapıştırıp saklayabilirsin.", Toast.LENGTH_LONG).show()
+            val pwBox = EditText(this).apply {
+                hint = "Yedek şifresi belirle (isteğe bağlı, önerilir)"
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            AlertDialog.Builder(this)
+                .setTitle("🔐 Şifreli Yedek Oluştur")
+                .setMessage("Yedek dosyasını AES-256 ile kilitlemek için bir şifre belirle:")
+                .setView(pwBox)
+                .setPositiveButton("Yedeği Kopyala") { _, _ ->
+                    val data = BackupManager.exportData(this, pwBox.text.toString())
+                    val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("Kavra Yedek", data))
+                    Toast.makeText(this, "✔ Şifreli yedek panoya kopyalandı!", Toast.LENGTH_LONG).show()
+                }
+                .setNegativeButton("Vazgeç", null)
+                .show()
         }
         findViewById<Button>(R.id.btnImport).setOnClickListener {
-            val box = EditText(this)
-            box.hint = "KAVRA_BACKUP::... metnini buraya yapıştır"
+            val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 20, 40, 10) }
+            val box = EditText(this).apply { hint = "KVR_ENC_V2::... veya KAVRA_BACKUP::..." }
+            val pwBox = EditText(this).apply {
+                hint = "Yedek şifresi (şifreliyse gir)"
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            }
+            layout.addView(box)
+            layout.addView(pwBox)
             AlertDialog.Builder(this)
                 .setTitle("Yedekten Geri Yükle")
-                .setView(box)
+                .setView(layout)
                 .setPositiveButton("Yükle") { _, _ ->
-                    if (BackupManager.importData(this, box.text.toString())) {
+                    if (BackupManager.importData(this, box.text.toString(), pwBox.text.toString())) {
                         refresh()
                         Toast.makeText(this, "✔ Tüm veriler başarıyla yüklendi!", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(this, "✖ Geçersiz yedek metni.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "✖ Hatalı yedek metni veya yanlış şifre.", Toast.LENGTH_SHORT).show()
                     }
                 }
                 .setNegativeButton("Vazgeç", null)
@@ -92,18 +112,50 @@ class SettingsActivity : Activity() {
             refresh()
             Toast.makeText(this, if (next) "Ekran Kalkanı açıldı" else "Ekran Kalkanı kapatıldı", Toast.LENGTH_SHORT).show()
         }
+        btnShield.setOnLongClickListener {
+            showPinDialog()
+            true
+        }
         findViewById<Button>(R.id.btnChatClear).setOnClickListener {
             Store.clearChat(this)
             Toast.makeText(this, "Sohbet temizlendi", Toast.LENGTH_SHORT).show()
         }
         findViewById<Button>(R.id.btnWipe).setOnClickListener {
-            confirm("Anahtar, profil, seviye ve sohbet dahil her şey silinecek. Emin misin?") {
+            confirm("Anahtar, profil, hata defteri, seviye ve sohbet dahil her şey silinecek. Emin misin?") {
                 runCatching { KeyVault.clear(this) }
-                Store.wipe(this); Decks.wipe(this)
+                Store.wipe(this); Decks.wipe(this); MistakeStore.wipe(this)
                 refresh()
                 Toast.makeText(this, "Tüm veriler silindi", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun showPinDialog() {
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 20, 40, 10) }
+        val pin1 = EditText(this).apply {
+            hint = "Ana Giriş PIN'i (boş bırakırsan kilit kapanır)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        val pin2 = EditText(this).apply {
+            hint = "Sahte / Panik PIN (misafir modu - isteğe bağlı)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+        }
+        layout.addView(pin1)
+        layout.addView(pin2)
+        AlertDialog.Builder(this)
+            .setTitle("🔐 Uygulama PIN & Panik Kilidi")
+            .setMessage("Ana PIN tüm verilerini açar. Panik PIN girilirse boş sahte hesap açılır.")
+            .setView(layout)
+            .setPositiveButton("Kaydet") { _, _ ->
+                val p1 = pin1.text.toString().trim()
+                val p2 = pin2.text.toString().trim()
+                Store.setPinHash(this, if (p1.isEmpty()) "" else VaultCrypto.hashPin(p1))
+                Store.setDecoyHash(this, if (p2.isEmpty()) "" else VaultCrypto.hashPin(p2))
+                LockActivity.unlockedThisSession = true
+                Toast.makeText(this, if (p1.isEmpty()) "PIN kilidi kapatıldı" else "✔ PIN ve güvenlik kilidi kaydedildi!", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("İptal", null)
+            .show()
     }
 
     override fun onResume() {
@@ -111,7 +163,7 @@ class SettingsActivity : Activity() {
         refresh()
     }
 
-    private fun ageLabel(a: Int): String = "$a yaş seviyesi"
+    private fun ageLabel(a: Int): String = "$a yaş seviyesi · ${Store.rank(this)} (${Store.xp(this)} XP · 🔥${Store.streak(this)} gün)"
 
     private fun confirm(msg: String, ok: () -> Unit) {
         AlertDialog.Builder(this)
@@ -128,7 +180,8 @@ class SettingsActivity : Activity() {
         else
             "✖ Henüz anahtar yok. Aşağıdaki düğme adım adım gösterir."
         btnKeyDelete.isEnabled = has
-        btnShield.text = if (Store.screenShield(this)) "Ekran Görüntüsü Kalkanı: Açık 🔒" else "Ekran Görüntüsü Kalkanı: Kapalı"
+        val pinState = if (Store.pinHash(this).isNotEmpty()) "PIN Açık" else "PIN Kapalı (Basılı Tut: PIN Ayarla)"
+        btnShield.text = (if (Store.screenShield(this)) "Ekran Kalkanı: Açık 🔒 · " else "Ekran Kalkanı: Kapalı · ") + pinState
         val a = Store.age(this)
         seek.progress = (a - 3).coerceIn(0, 57)
         tvAge.text = ageLabel(a)

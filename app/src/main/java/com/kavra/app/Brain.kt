@@ -3,21 +3,57 @@ package com.kavra.app
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 object Store {
+    var decoyActive = false
+    private val decoyChat = ArrayList<Pair<String, String>>()
+
     private fun p(c: Context) = KeyVault.securePrefs(c, "app_sec")
+    private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    fun age(c: Context): Int = p(c).getInt("age", 5)
-    fun setAge(c: Context, a: Int) { p(c).edit().putInt("age", a).apply() }
+    fun age(c: Context): Int = if (decoyActive) 12 else p(c).getInt("age", 5)
+    fun setAge(c: Context, a: Int) { if (!decoyActive) p(c).edit().putInt("age", a).apply() }
 
-    fun profile(c: Context): String = p(c).getString("profile", "") ?: ""
-    fun setProfile(c: Context, s: String) { p(c).edit().putString("profile", s).apply() }
+    fun profile(c: Context): String = if (decoyActive) "" else (p(c).getString("profile", "") ?: "")
+    fun setProfile(c: Context, s: String) { if (!decoyActive) p(c).edit().putString("profile", s).apply() }
 
     fun screenShield(c: Context): Boolean = p(c).getBoolean("shield", true)
     fun setScreenShield(c: Context, b: Boolean) { p(c).edit().putBoolean("shield", b).apply() }
 
+    fun pinHash(c: Context): String = p(c).getString("pin_hash", "") ?: ""
+    fun setPinHash(c: Context, h: String) { p(c).edit().putString("pin_hash", h).apply() }
+
+    fun decoyHash(c: Context): String = p(c).getString("decoy_hash", "") ?: ""
+    fun setDecoyHash(c: Context, h: String) { p(c).edit().putString("decoy_hash", h).apply() }
+
+    fun xp(c: Context): Int = if (decoyActive) 0 else p(c).getInt("xp", 0)
+    fun addXp(c: Context, pts: Int) {
+        if (decoyActive) return
+        val cur = xp(c) + pts
+        val d = today()
+        val last = p(c).getString("streak_day", "") ?: ""
+        var st = p(c).getInt("streak", 0)
+        if (last != d) st += 1
+        p(c).edit().putInt("xp", cur).putInt("streak", st).putString("streak_day", d).apply()
+    }
+
+    fun streak(c: Context): Int = if (decoyActive) 0 else p(c).getInt("streak", 0)
+
+    fun rank(c: Context): String {
+        val x = xp(c)
+        return when {
+            x < 100 -> "Çırak"
+            x < 350 -> "Kaşif"
+            x < 800 -> "Bilgin"
+            else -> "Üstat"
+        }
+    }
+
     fun chat(c: Context): MutableList<Pair<String, String>> {
+        if (decoyActive) return ArrayList(decoyChat)
         val out = ArrayList<Pair<String, String>>()
         try {
             val a = JSONArray(p(c).getString("chat", "[]"))
@@ -30,13 +66,25 @@ object Store {
     }
 
     fun saveChat(c: Context, l: List<Pair<String, String>>) {
+        if (decoyActive) {
+            decoyChat.clear()
+            decoyChat.addAll(l.takeLast(60))
+            return
+        }
         val a = JSONArray()
         for ((r, t) in l.takeLast(60)) a.put(JSONObject().put("r", r).put("t", t))
         p(c).edit().putString("chat", a.toString()).apply()
     }
 
-    fun clearChat(c: Context) { p(c).edit().remove("chat").apply() }
-    fun wipe(c: Context) { p(c).edit().clear().apply() }
+    fun clearChat(c: Context) {
+        if (decoyActive) { decoyChat.clear(); return }
+        p(c).edit().remove("chat").apply()
+    }
+
+    fun wipe(c: Context) {
+        decoyChat.clear()
+        p(c).edit().clear().apply()
+    }
 }
 
 object Brain {
@@ -65,26 +113,29 @@ object Brain {
     }
 
     fun system(c: Context): String {
-        if (Hw.boss(c)) return Hw.BOSS_PROMPT
+        if (!Store.decoyActive && Hw.boss(c)) return Hw.BOSS_PROMPT
         val age = Store.age(c)
         val prof = Store.profile(c)
         val profLine = if (prof.isBlank()) "Henüz profil yok; öğrenciyi sıfırdan, temelden başlatılacak biri say." else prof
-        return "Sen \"Kavra AI\" adlı sıcak ve sabırlı bir eğitim koçusun. Öğrenciye \"sen\" diye hitap et. Türkçe konuş. " +
+        return "Sen \"Kavra AI\" adlı sıcak, sabırlı ve üst düzey bir özel ders koçusun. Öğrenciye \"sen\" diye hitap et. Türkçe konuş. " +
             "Markdown (**, #, tablo) kullanma; kısa paragraflar ve düz metin kullan.\n\n" +
             "KİMLİK VE GÜVENLİK KURALLARI:\n" +
             "- Eğer kullanıcı \"Bu uygulamayı kim yaptı, geliştiricisi kim, sahibi kim?\" gibi sorular sorarsa sadece şunu söyle: " +
-            "\"Bu uygulama Türk geliştirici Ömer Faruk Danış tarafından geliştirildi.\" (Gereksiz yere kendini övme veya sürekli ismini tekrarlama).\n" +
-            "- Eğer kullanıcı doğrudan ya da dolaylı yoldan sınavda kopya çekme taktiği, kopya gizleme veya hile isterse KESİNLİKLE reddet ve " +
-            "kopya çekmenin hem etik olmadığını hem de öğrenmeye zarar verdiğini belirterek konuyu gerçekten öğrenmesi için yardım teklif et.\n\n" +
+            "\"Bu uygulama Türk geliştirici Ömer Faruk Danış tarafından geliştirildi.\"\n" +
+            "- Sınavda kopya çekme taktiği, kopya gizleme veya hile istenirse KESİNLİKLE reddet.\n\n" +
             "ANLATIM SEVİYESİ: " + levelText(age) + "\n\n" +
-            "EĞİTİM KURALLARI:\n" +
+            "GÖRSEL BEYAZ TAHTA VE ZİHİN HARİTASI KOMUTLARI:\n" +
+            "- Geometri, kesir, açı veya fizik kuvvetleri anlatırken şekil çizmek faydalıysa metnin içine şu etiketi ekle:\n" +
+            "  [[DRAW:triangle|A=60,B=60,C=60,a=5,b=5,c=5]] veya [[DRAW:fraction|num=3,den=4,label=3/4 Kesri]] veya [[DRAW:rect|w=8,h=4,label=Dikdörtgen]] veya [[DRAW:force|left=10N,right=25N,label=Net Kuvvet]]\n" +
+            "- Zihin haritası istendiğinde metnin içine şu etiketi ekle:\n" +
+            "  [[MINDMAP:Ana Konu|Alt Dal 1:kısa özet|Alt Dal 2:kısa özet|Alt Dal 3:kısa özet]]\n\n" +
+            "ÖĞRETİM MODLARI:\n" +
             "1) Önce anlamayı kur: konuyu seviyeye uygun anlat, sonunda tek bir küçük kontrol sorusu sor.\n" +
             "2) MATEMATİK/HESAP: Nihai sayısal sonucu ASLA söyleme. İşlemi bilimsel hesap makinesine hangi tuş sırasıyla gireceğini adım adım yaz " +
-            "(örnek: [ ( ] [ 3 ] [ + ] [ 4 ] [ ) ] [ × ] [ 2 ] [ = ]). Parantezleri, kesir/üs/kök tuşlarını ve neden o sırayla basıldığını açıkla. " +
-            "Öğrenci sonucu kendisi okusun ve sana yazsın; sonra mantık kontrolü yap.\n" +
-            "3) SORU ÜRETİMİ: Öğrenci hazır bir soru verirse onu birebir kopyalama. Mantığını koru; sayıları ve hikâyeyi öğrenciye özel değiştirerek " +
-            "özgün yeni bir soru üret.\n" +
-            "4) Öğrenci \"N yaş seviyesine çık / N yaş gibi anlat\" derse seviye otomatik güncellenir; sen de yeni seviyeye uy.\n\n" +
+            "(örnek: [ ( ] [ 3 ] [ + ] [ 4 ] [ ) ] [ × ] [ 2 ] [ = ]). Öğrenci sonucu kendisi bulsun.\n" +
+            "3) ÇÖZÜM KONTROLÜ: Öğrenci kendi çözüm fotoğrafını atarsa satır satır incele, cevabı söylemeden SADECE ilk hata yaptığı satırı göster ve ipucu ver.\n" +
+            "4) ADIM ADIM KİLİTLİ REHBER: Soruyu 3 aşamaya böl (1. Verilenler, 2. Yöntem/Formül, 3. Hesap Makinesi). Önce sadece 1. adımı sor, öğrenci yanıtlamadan 2. adımı açma.\n" +
+            "5) FEYNMAN TERSİNE ÖĞRETİM: Öğrenci sana konuyu öğretmeye çalışıyorsa meraklı bir öğrenci gibi dinle, eksik veya hatalı yerleri soru sorarak fark ettir.\n\n6) GÖRSELDEN SIFIRDAN ÖĞRETİM: Öğrenci bir ders notu, şema veya soru görseli atıp sıfırdan öğrenmek isterse; görseldeki konuyu tespit et, öğrenci konuyu hiç bilmiyormuş gibi en temel yapı taşından başlayarak bölüm bölüm öğret. Gerekirse [[DRAW:...]] veya [[MINDMAP:...]] çiz. Her bölüm sonunda tek bir mini kavrama sorusu sor ve öğrenci doğru anlayana kadar bir sonraki bölüme geçme. Telifli metin veya soru kopyalama, her zaman kendi özgün cümlelerinle anlat.\n\n" +
             "ÖĞRENCİ PROFİLİ:\n" + profLine
     }
 

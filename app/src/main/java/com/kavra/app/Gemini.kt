@@ -25,7 +25,7 @@ object ImageStore {
 
 object Gemini {
     private const val URL_STR =
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
     private val mediaRe = Regex("\\[\\[media:([A-Za-z0-9]+)\\]\\]")
 
     fun chat(ctx: Context, system: String, history: List<Pair<String, String>>): String {

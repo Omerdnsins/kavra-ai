@@ -1,6 +1,7 @@
 package com.kavra.app
 
 import android.Manifest
+import android.animation.ObjectAnimator
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -26,6 +27,8 @@ class LiveActivity : Activity() {
     private var ttsReady = false
     private var active = true
     private var listening = false
+    private var pulseAnim: ObjectAnimator? = null
+    private var oralExamMode = false
     private val liveHistory = ArrayList<Pair<String, String>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,6 +41,9 @@ class LiveActivity : Activity() {
         tvUser = findViewById(R.id.tvUserHeard)
         tvAi = findViewById(R.id.tvAiSpoken)
         btnAction = findViewById(R.id.btnLiveAction)
+        oralExamMode = intent.getBooleanExtra("oral_exam", false)
+
+        pulseAnim = AnimHelper.startPulse(tvStatus)
 
         findViewById<Button>(R.id.btnLiveClose).setOnClickListener { finish() }
         btnAction.setOnClickListener {
@@ -60,7 +66,13 @@ class LiveActivity : Activity() {
                     }
                 })
                 ttsReady = true
-                checkPermissionAndStart()
+                if (oralExamMode) {
+                    val intro = "Sözlü sınavı başladı! Hangi dersten ve konudan sözlü olmak istersin?"
+                    tvAi.text = intro
+                    speakOut(intro)
+                } else {
+                    checkPermissionAndStart()
+                }
             }
         }
     }
@@ -94,7 +106,7 @@ class LiveActivity : Activity() {
         sr?.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
                 listening = true
-                tvStatus.text = "🟢 Seni dinliyorum, konuş…"
+                tvStatus.text = if (oralExamMode) "🎓 Sözlü Sınavı: Seni dinliyorum…" else "🟢 Seni dinliyorum, konuş…"
                 btnAction.text = "Dinleniyor…"
             }
             override fun onBeginningOfSpeech() {
@@ -113,7 +125,7 @@ class LiveActivity : Activity() {
             }
             override fun onResults(results: Bundle?) {
                 listening = false
-                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                val spoken = results?.getStringArrayList(RecognizerIntent.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
                     handleSpoken(spoken)
                 } else if (active) {
@@ -130,6 +142,10 @@ class LiveActivity : Activity() {
 
     private fun startListening() {
         if (!active || listening) return
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            checkPermissionAndStart()
+            return
+        }
         if (sr == null) initRecognizer()
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -148,8 +164,12 @@ class LiveActivity : Activity() {
         }
         tvStatus.text = "🧠 Kavra cevap hazırlıyor…"
         liveHistory.add("user" to text)
-        val sys = (if (Hw.on(this)) Hw.PROMPT else Brain.system(this)) +
+        val extra = if (oralExamMode) {
+            "\nŞu an SESLİ SÖZLÜ SINAVI yapıyorsun. Öğrenciyi tahtaya kaldırmış gibi tek seferde 1 kısa sözlü sorusu sor, cevabını kısaca değerlendir ve 5. sorunun sonunda 100 üzerinden sözlü notu ver."
+        } else {
             "\nCanlı sesli konuşma modundasın. Kısa, doğal ve akıcı cümlelerle konuş (en fazla 3-4 cümle)."
+        }
+        val sys = (if (Hw.on(this)) Hw.PROMPT else Brain.system(this)) + extra
         val snap = ArrayList(liveHistory.takeLast(12))
         Thread {
             val res = runCatching { Gemini.chat(this, sys, snap) }
@@ -158,6 +178,7 @@ class LiveActivity : Activity() {
                 res.onSuccess { ans ->
                     liveHistory.add("model" to ans)
                     Store.saveChat(this, liveHistory)
+                    Store.addXp(this, 5)
                     tvAi.text = ans
                     speakOut(ans)
                 }.onFailure {
@@ -171,7 +192,7 @@ class LiveActivity : Activity() {
     private fun speakOut(raw: String) {
         tvStatus.text = "🔊 Kavra konuşuyor…"
         btnAction.text = "Sözünü Kes & Konuş"
-        val clean = raw.replace(Regex("[#*•📷📄]"), " ").trim()
+        val clean = raw.replace(Regex("[#*•📷📄📎]"), " ").trim()
         if (ttsReady) {
             tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
         }
@@ -179,6 +200,7 @@ class LiveActivity : Activity() {
 
     override fun onDestroy() {
         active = false
+        pulseAnim?.cancel()
         sr?.destroy()
         tts?.stop()
         tts?.shutdown()

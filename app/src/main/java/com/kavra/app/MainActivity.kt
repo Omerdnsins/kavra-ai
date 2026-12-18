@@ -29,6 +29,10 @@ import java.util.Locale
 import java.util.UUID
 
 class MainActivity : Activity() {
+    companion object {
+        var croppedResult: Triple<String, Bitmap, String>? = null
+    }
+
     private lateinit var chat: LinearLayout
     private lateinit var scroll: ScrollView
     private lateinit var input: EditText
@@ -40,12 +44,15 @@ class MainActivity : Activity() {
     private val history = ArrayList<Pair<String, String>>()
     private val phrases = listOf("Bunu daha basit anlat", "Bir örnek verir misin?", "Beni bu konuda ölç")
     private val mediaRe = Regex("\\[\\[media:([A-Za-z0-9]+)\\]\\]")
+    private val drawRe = Regex("\\[\\[DRAW:([^\\]]+)\\]\\]")
+    private val mapRe = Regex("\\[\\[MINDMAP:([^\\]]+)\\]\\]")
 
     private val reqMultiImg = 71
     private val reqVoice = 72
     private val reqCamera = 73
     private val reqPdf = 74
     private val reqCamPerm = 75
+    private val reqCrop = 76
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -74,12 +81,9 @@ class MainActivity : Activity() {
         previewBar = findViewById(R.id.previewBar)
         previewContainer = findViewById(R.id.previewContainer)
 
-        findViewById<Button>(R.id.btnLive).setOnClickListener {
-            if (!hasKey()) startActivity(Intent(this, KeyGuideActivity::class.java))
-            else startActivity(Intent(this, LiveActivity::class.java))
-        }
+        findViewById<Button>(R.id.btnLive).setOnClickListener { showLiveMenu() }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
-        findViewById<Button>(R.id.btnHistory).setOnClickListener { showHistoryDialog() }
+        findViewById<Button>(R.id.btnHistory).setOnClickListener { showToolsMenu() }
         findViewById<Button>(R.id.btnNew).setOnClickListener { newChat() }
         findViewById<Button>(R.id.btnCards).setOnClickListener { startActivity(Intent(this, DecksActivity::class.java)) }
         findViewById<Button>(R.id.btnAttach).setOnClickListener { showAttachMenu() }
@@ -101,6 +105,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (Store.pinHash(this).isNotEmpty() && !LockActivity.unlockedThisSession) {
+            startActivity(Intent(this, LockActivity::class.java))
+            return
+        }
         updateLevel()
         if (!busy) {
             if (history.isNotEmpty() && Store.chat(this).isEmpty()) {
@@ -119,13 +127,70 @@ class MainActivity : Activity() {
         Results.takePending(this)?.let { sendMsg(it, false) }
     }
 
+    private fun showLiveMenu() {
+        if (!hasKey()) { startActivity(Intent(this, KeyGuideActivity::class.java)); return }
+        val opts = arrayOf("🎙️ Serbest Canlı Sesli Sohbet", "🎓 Sesli Sözlü Sınavı (5 Soru + Not)")
+        AlertDialog.Builder(this)
+            .setTitle("Kavra Live Sesli Mod")
+            .setItems(opts) { _, which ->
+                startActivity(Intent(this, LiveActivity::class.java).putExtra("oral_exam", which == 1))
+            }
+            .show()
+    }
+
+    private fun startTimedMock() {
+        val et = EditText(this).apply { hint = "Deneme Konusu / Dersi (örn: LGS Matematik, TYT Fizik)" }
+        AlertDialog.Builder(this)
+            .setTitle("⏱️ Süreli Deneme (7.5 Dk · 3Y 1D Net)")
+            .setView(et)
+            .setPositiveButton("Sınavı Başlat") { _, _ ->
+                val t = et.text.toString().trim().ifEmpty { "Genel Kültür ve Mantık" }
+                startActivity(Intent(this, QuizActivity::class.java).putExtra("topic", t).putExtra("timed", true))
+            }
+            .setNegativeButton("İptal", null)
+            .show()
+    }
+
+    private fun showToolsMenu() {
+        val opts = arrayOf(
+            "🏆 Günlük Görevler, Rozetler & Sınav Sayacı",
+            "📋 MEB Açık Uçlu Sınav Senaryosu",
+            "⏱️ Süreli Deneme Simülatörü (Net Hesaplı)",
+            "🇬🇧 İngilizce Kelime & Telaffuz Koçu",
+            "📚 Çevrimdışı Formül & Kavram Cep Kitabı",
+            "📓 Akıllı Hata Defteri (${MistakeStore.getAll(this).size})",
+            "📅 Akıllı Ders Planlayıcı",
+            "🧮 Bilimsel Hesap Makinesi",
+            "⏱️ 25 Dk Odak Sayacı (Pomodoro)",
+            "📜 Kayıtlı Sohbet Geçmişi"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Kavra Süper Araçlar")
+            .setItems(opts) { _, which ->
+                when (which) {
+                    0 -> DailyHub.show(this) { updateLevel() }
+                    1 -> startActivity(Intent(this, MebExamActivity::class.java))
+                    2 -> startTimedMock()
+                    3 -> sendMsg("Benimle İngilizce Kelime ve Telaffuz Koçu modunda çalış. Bana seviyeme uygun 1 İngilizce kelime ve örnek cümle ver, okunuşunu yaz ve benden bu kelimeyi cümle içinde kullanmamı iste (mikrofonla söyleyeceğim).")
+                    4 -> FormulaLibrary.show(this)
+                    5 -> startActivity(Intent(this, MistakeBookActivity::class.java))
+                    6 -> startActivity(Intent(this, PlannerActivity::class.java))
+                    7 -> CalcDialog.show(this) { msg -> sendMsg(msg, false) }
+                    8 -> PomodoroTimer.show(this) { updateLevel() }
+                    9 -> showHistoryDialog()
+                }
+            }
+            .show()
+    }
+
     private fun shown(t: String): String = t.replace(mediaRe, "📎 ").trim()
 
     private fun updateLevel() {
+        val badge = "${Store.rank(this)} · ${Store.xp(this)} XP · 🔥${Store.streak(this)}"
         level.text = when {
-            Hw.boss(this) -> "👑 Patron Özel Modu · Sınırsız Tam Erişim"
-            Hw.on(this) -> "📚 Ödev Modu · Sınırsız"
-            else -> "${Store.age(this)} yaş seviyesinde anlatıyorum"
+            !Store.decoyActive && Hw.boss(this) -> "👑 Patron Modu · $badge"
+            !Store.decoyActive && Hw.on(this) -> "📚 Ödev Modu · $badge"
+            else -> "${Store.age(this)} yaş · $badge"
         }
     }
 
@@ -172,14 +237,14 @@ class MainActivity : Activity() {
         val d = resources.displayMetrics.density
         for (item in pendingItems) {
             if (item.thumb != null) {
-                val iv = ImageView(this@MainActivity)
+                val iv = ImageView(this)
                 iv.setImageBitmap(item.thumb)
                 iv.scaleType = ImageView.ScaleType.CENTER_CROP
                 val lp = LinearLayout.LayoutParams((54 * d).toInt(), (54 * d).toInt())
                 lp.rightMargin = (8 * d).toInt()
                 previewContainer.addView(iv, lp)
             } else {
-                val badge = TextView(this@MainActivity)
+                val badge = TextView(this)
                 badge.text = "📄 ${item.label.take(18)}"
                 badge.textSize = 13f
                 badge.setTextColor(0xFF1E3A8A.toInt())
@@ -194,26 +259,30 @@ class MainActivity : Activity() {
     }
 
     private fun showAttachMenu() {
-        val opts = arrayOf("🖼️ Çoklu Fotoğraf Seç", "📸 Kamerayla Soru Çek", "📄 PDF Belgesi Ekle")
+        val opts = arrayOf("✂️ Soruyu Kırp & Odakla (Galeri)", "📸 Kamerayla Soru Çek & Kırp", "🖼️ Çoklu Fotoğraf Seç", "📄 PDF Belgesi Ekle")
         AlertDialog.Builder(this)
-            .setTitle("Dosya veya Görsel Ekle")
+            .setTitle("Görsel veya Belge Ekle")
             .setItems(opts) { _, which ->
                 when (which) {
-                    0 -> pickMultiPhoto()
+                    0 -> pickCropPhoto()
                     1 -> openCamera()
-                    2 -> pickPdf()
+                    2 -> pickMultiPhoto()
+                    3 -> pickPdf()
                 }
             }
             .show()
     }
 
-    private fun pickMultiPhoto() {
-        val i = Intent(Intent.ACTION_GET_CONTENT)
-        i.type = "image/*"
-        i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        i.addCategory(Intent.CATEGORY_OPENABLE)
+    private fun pickCropPhoto() {
+        val i = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*"; addCategory(Intent.CATEGORY_OPENABLE) }
+        runCatching { startActivityForResult(i, reqCrop) }
+    }    private fun pickMultiPhoto() {
+        val i = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+            addCategory(Intent.CATEGORY_OPENABLE)
+        }
         runCatching { startActivityForResult(Intent.createChooser(i, "Fotoğrafları seç"), reqMultiImg) }
-            .onFailure { addBubble("⚠ Fotoğraf seçici açılamadı.", false) }
     }
 
     private fun openCamera() {
@@ -221,9 +290,7 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.CAMERA), reqCamPerm)
             return
         }
-        val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-        runCatching { startActivityForResult(i, reqCamera) }
-            .onFailure { Toast.makeText(this, "Kamera açılamadı.", Toast.LENGTH_SHORT).show() }
+        runCatching { startActivityForResult(Intent(MediaStore.ACTION_IMAGE_CAPTURE), reqCamera) }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -234,32 +301,23 @@ class MainActivity : Activity() {
     }
 
     private fun pickPdf() {
-        val i = Intent(Intent.ACTION_GET_CONTENT)
-        i.type = "application/pdf"
-        i.addCategory(Intent.CATEGORY_OPENABLE)
+        val i = Intent(Intent.ACTION_GET_CONTENT).apply { type = "application/pdf"; addCategory(Intent.CATEGORY_OPENABLE) }
         runCatching { startActivityForResult(i, reqPdf) }
-            .onFailure { addBubble("⚠ PDF seçici açılamadı.", false) }
     }
 
     private fun startVoiceInput() {
         if (busy) return
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Kavra seni dinliyor…")
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Kavra seni dinliyor…")
+        }
         runCatching { startActivityForResult(i, reqVoice) }
-            .onFailure { Toast.makeText(this, "Sesli yazma desteklenmiyor.", Toast.LENGTH_SHORT).show() }
     }
 
     private fun speakText(raw: String) {
-        if (!ttsReady) {
-            Toast.makeText(this, "Sesli okuma motoru hazır değil.", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (tts?.isSpeaking == true) {
-            tts?.stop()
-            return
-        }
+        if (!ttsReady) return
+        if (tts?.isSpeaking == true) { tts?.stop(); return }
         val clean = raw.replace(Regex("[#*•📷📄📎]"), " ").trim()
         tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
     }
@@ -269,53 +327,73 @@ class MainActivity : Activity() {
         tts?.shutdown()
         super.onDestroy()
     }
+
     private fun showWelcome() {
         val d = resources.displayMetrics.density
-        val box = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val pad = (16 * d).toInt(); box.setPadding(pad, pad, pad, pad)
         box.background = GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = 20 * d; setStroke(1, 0xFFDDE2EA.toInt()) }
 
-        val title = TextView(this@MainActivity).apply {
-            text = "Merhaba, ben Kavra 👋"; textSize = 22f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF1E3A8A.toInt())
+        val title = TextView(this).apply {
+            text = "Merhaba, ben Kavra 👋"; textSize = 21f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF1E3A8A.toInt())
+        }
+        val sub = TextView(this).apply {
+            text = "Seviye: ${Store.age(this@MainActivity)} yaş · ${Store.rank(this@MainActivity)} (${Store.xp(this@MainActivity)} XP)\n" +
+                "Soldaki 📎 ile soru kırpıp 3 farklı modda çalışabilir, 'Geçmiş' menüsünden Hata Defteri ve Hesap Makinesine ulaşabilirsin."
+            textSize = 14f; setTextColor(0xFF4B5563.toInt()); setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
         }
         box.addView(title)
-
-        val sub = TextView(this@MainActivity).apply {
-            text = "Şu an ${Store.age(this@MainActivity)} yaş seviyesinde anlatıyorum. Soldaki 📎 simgesinden çoklu fotoğraf, kamera veya PDF ekleyebilir; üstteki Live butonundan sesli sohbet başlatabilirsin."
-            textSize = 15f; setTextColor(0xFF4B5563.toInt()); setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
-        }
         box.addView(sub)
 
-        val ph = (14 * d).toInt(); val pv = (10 * d).toInt()
-        for (c in listOf("Kesirleri öğret", "Üslü sayılar nedir?", "3 + 4 × 2 hesap makinesine nasıl yazılır?", "Kesirler konusunda beni ölç", "15 yaş seviyesine çık")) {
-            val chip = TextView(this@MainActivity).apply {
-                text = c; textSize = 15f; setTextColor(0xFF1E3A8A.toInt())
+        val ph = (14 * d).toInt(); val pv = (9 * d).toInt()
+        val starters = listOf(
+            "Kesirleri görsel şekille öğret",
+            "Pisagor teoremini üçgen çizerek anlat",
+            "Zihin haritası ile hücre organelleri",
+            "Kesirler konusunda beni ölç",
+            "15 yaş seviyesine çık"
+        )
+        for (c in starters) {
+            val chip = TextView(this).apply {
+                text = c; textSize = 14f; setTextColor(0xFF1E3A8A.toInt())
                 setBackgroundResource(R.drawable.bg_chip); setPadding(ph, pv, ph, pv); setOnClickListener { sendMsg(c) }
             }
-            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.topMargin = (8 * d).toInt()
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (7 * d).toInt() }
             box.addView(chip, lp)
         }
-
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         val m = (6 * d).toInt(); lp.setMargins(m, m, m, m)
         chat.addView(box, lp); welcome = box
+        AnimHelper.slideFadeIn(box)
     }
 
     private fun addImageBubble(bmp: Bitmap) {
         val d = resources.displayMetrics.density
-        val iv = ImageView(this@MainActivity).apply {
+        val iv = ImageView(this).apply {
             setImageBitmap(bmp); adjustViewBounds = true; maxWidth = (180 * d).toInt(); scaleType = ImageView.ScaleType.FIT_CENTER
         }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         val m = (5 * d).toInt(); lp.setMargins(m, m, m, m); lp.gravity = Gravity.END
         chat.addView(iv, lp)
+        AnimHelper.slideFadeIn(iv)
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
     }
-    private fun addBubble(text: String, mine: Boolean): TextView {
+
+    private fun addBubble(rawText: String, mine: Boolean): TextView {
         val d = resources.displayMetrics.density
-        val tv = TextView(this@MainActivity).apply {
-            this.text = text.replace("**", "").replace(Regex("(?m)^\\s*\\* "), "• ")
+        val m = (5 * d).toInt()
+
+        val drawMatch = drawRe.find(rawText)
+        val mapMatch = mapRe.find(rawText)
+        val cleanText = rawText
+            .replace(drawRe, "")
+            .replace(mapRe, "")
+            .replace("**", "")
+            .replace(Regex("(?m)^\\s*\\* "), "• ")
+            .trim()
+
+        val tv = TextView(this).apply {
+            text = cleanText.ifEmpty { "Görsel şema hazırlandı:" }
             textSize = 16f; setLineSpacing(0f, 1.15f); setTextIsSelectable(true)
             maxWidth = resources.displayMetrics.widthPixels * 85 / 100
             setTextColor(if (mine) 0xFFFFFFFF.toInt() else 0xFF1F2937.toInt())
@@ -328,11 +406,29 @@ class MainActivity : Activity() {
             cornerRadii = if (mine) floatArrayOf(big, big, big, big, small, small, big, big) else floatArrayOf(big, big, big, big, big, big, small, small)
         }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        val m = (5 * d).toInt(); lp.setMargins(m, m, m, m); lp.gravity = if (mine) Gravity.END else Gravity.START
+        lp.setMargins(m, m, m, m); lp.gravity = if (mine) Gravity.END else Gravity.START
         chat.addView(tv, lp)
-        if (!mine && !text.startsWith("⚠") && text != "Kavra düşünüyor…") {
-            val listenBtn = TextView(this@MainActivity).apply {
-                this.text = "🔊 Dinle / Durdur"; textSize = 12f; setTextColor(0xFF2563EB.toInt())
+        AnimHelper.slideFadeIn(tv)
+
+        if (!mine && drawMatch != null) {
+            val wb = WhiteboardView(this, drawMatch.groupValues[1])
+            val wlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            wlp.setMargins(m, m, m, m)
+            chat.addView(wb, wlp)
+            AnimHelper.slideFadeIn(wb)
+        }
+
+        if (!mine && mapMatch != null) {
+            val mm = MindMapView(this, mapMatch.groupValues[1])
+            val mlp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            mlp.setMargins(m, m, m, m)
+            chat.addView(mm, mlp)
+            AnimHelper.slideFadeIn(mm)
+        }
+
+        if (!mine && !rawText.startsWith("⚠") && rawText != "Kavra düşünüyor…") {
+            val listenBtn = TextView(this).apply {
+                text = "🔊 Dinle / Durdur"; textSize = 12f; setTextColor(0xFF2563EB.toInt())
                 setPadding((10 * d).toInt(), (2 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
                 setOnClickListener { speakText(tv.text.toString()) }
             }
@@ -342,9 +438,7 @@ class MainActivity : Activity() {
         }
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
         return tv
-    }
-
-    private fun showHistoryDialog() {
+    }    private fun showHistoryDialog() {
         if (busy) return
         val list = ChatHistory.getAll(this)
         if (list.isEmpty()) { Toast.makeText(this, "Henüz kayıtlı sohbet geçmişi yok.", Toast.LENGTH_SHORT).show(); return }
@@ -363,7 +457,7 @@ class MainActivity : Activity() {
             .listView.setOnItemLongClickListener { _, _, pos, _ ->
                 val target = list[pos]
                 AlertDialog.Builder(this).setTitle("Sohbeti Sil").setMessage("Seçili sohbet silinsin mi?")
-                    .setPositiveButton("Sil") { _, _ -> ChatHistory.deleteSession(this, target.id); Toast.makeText(this, "Sohbet silindi.", Toast.LENGTH_SHORT).show() }
+                    .setPositiveButton("Sil") { _, _ -> ChatHistory.deleteSession(this, target.id) }
                     .setNegativeButton("Vazgeç", null).show()
                 true
             }
@@ -371,22 +465,25 @@ class MainActivity : Activity() {
 
     private fun hideWelcome() { welcome?.let { chat.removeView(it) }; welcome = null }
     private fun removeActions() { actions?.let { chat.removeView(it) }; actions = null }
-
     private fun addActions() {
         removeActions()
         val d = resources.displayMetrics.density
         val hs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL }
-        val ph = (14 * d).toInt(); val pv = (8 * d).toInt()
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val ph = (13 * d).toInt(); val pv = (8 * d).toInt()
         val items = listOf(
+            "📖 Konuyu Baştan Öğret" to { sendMsg("Bu konuyu hiç bilmiyormuşum gibi en temelden başlayarak adım adım baştan öğret. Her adımda bana tek bir mini soru sor.") },
             "💡 Daha basit anlat" to { sendMsg("Bunu daha basit anlat") },
-            "🧩 Örnek ver" to { sendMsg("Bir örnek verir misin?") },
+            "🎓 Bana Öğrettir (Feynman)" to { sendMsg("Şimdi rolleri değişelim: sen hiçbir şey bilmeyen meraklı bir öğrenci ol, ben sana bu konuyu kendi cümlelerimle anlatayım. Eksiklerimi soru sorarak bul.") },
+            "⚔️ Beni İkna Et (Münazara)" to { sendMsg("Bu konuyla ilgili bilerek hatalı veya eksik bir karşıt görüş savun; ben de bilimsel/mantıksal kanıtlarla seni ikna etmeye çalışayım.") },
+            "🏰 Hafıza Sarayı (Kodla)" to { sendMsg("Bu konudaki en önemli bilgileri unutmamam için bana eğlenceli bir hikâye, tekerleme veya akrostiş şifre üret.") },
+            "🧠 Zihin Haritası Çiz" to { sendMsg("Bu konuyu [[MINDMAP:...]] formatında ana başlık ve alt dallara ayırarak zihin haritası çıkar.") },
             "🎯 Beni ölç" to { sendMsg("Beni bu konuda ölç") },
             "🃏 Kart yap" to { openCards() }
         )
         for ((label, action) in items) {
-            val chip = TextView(this@MainActivity).apply {
-                text = label; textSize = 14f; setTextColor(0xFF1E3A8A.toInt())
+            val chip = TextView(this).apply {
+                text = label; textSize = 13f; setTextColor(0xFF1E3A8A.toInt())
                 setBackgroundResource(R.drawable.bg_chip); setPadding(ph, pv, ph, pv)
                 setOnClickListener { action() }
             }
@@ -406,20 +503,24 @@ class MainActivity : Activity() {
         if (busy) return
         if (t.isEmpty() && pendingItems.isEmpty()) return
 
+        if (pendingItems.isEmpty() && Codes.isTrollCode(t)) {
+            input.setText("")
+            TrollOverlay.trigger(this) { speakText(it) }
+            return
+        }
         if (pendingItems.isEmpty() && Codes.isHwCode(t)) { input.setText(""); toggleHw(); return }
         if (pendingItems.isEmpty() && Codes.isBossCode(t)) { input.setText(""); toggleBoss(); return }
         if (!hasKey()) { startActivity(Intent(this, KeyGuideActivity::class.java)); return }
 
-        val boss = Hw.boss(this)
-        val hw = Hw.on(this)
+        val boss = !Store.decoyActive && Hw.boss(this)
+        val hw = !Store.decoyActive && Hw.on(this)
 
         if (!boss && Brain.isCheatingAttempt(t)) {
             input.setText(""); hideWelcome()
             addBubble(t, true)
-            addBubble("⚠️ Uyarı: Kavra AI sınavlarda kopya çekme taktikleri veya yöntemleri paylaşmaz. Konuyu gerçekten öğrenmek istersen sana adım adım anlatabilirim!", false)
+            addBubble("⚠️ Uyarı: Kavra AI sınavlarda kopya çekme taktikleri veya yöntemleri paylaşmaz. Konuyu gerçekten öğrenmek istersen adım adım anlatabilirim!", false)
             return
         }
-
         val hasMedia = pendingItems.isNotEmpty()
         input.setText(""); hideWelcome(); removeActions()
 
@@ -454,7 +555,9 @@ class MainActivity : Activity() {
                 r.onSuccess {
                     history.add("model" to it)
                     Store.saveChat(this, history)
-                    ChatHistory.saveSession(this, sessionId, history)
+                    if (!Store.decoyActive) ChatHistory.saveSession(this, sessionId, history)
+                    Store.addXp(this, 5)
+                    updateLevel()
                     addBubble(it, false)
                     if (!hw && !boss) addActions()
                 }.onFailure {
@@ -469,24 +572,16 @@ class MainActivity : Activity() {
         val now = !Hw.on(this)
         Hw.setOn(this, now)
         history.clear(); Store.clearChat(this); ImageStore.clear(); clearPending(); resetViews(); updateLevel()
-        if (now) {
-            addBubble("Sinirsiz Odev Modu acildi. Coklu fotograf, kamera veya PDF ekleyip gonder. Kapatmak icin sifreyi tekrar yaz.", false)
-        } else {
-            Toast.makeText(this, "Odev modu kapandi", Toast.LENGTH_SHORT).show()
-            showWelcome()
-        }
+        if (now) addBubble("📚 Sınırsız Ödev Modu açıldı. Kapatmak için şifreyi tekrar yaz.", false)
+        else { Toast.makeText(this, "Ödev modu kapandı", Toast.LENGTH_SHORT).show(); showWelcome() }
     }
 
     private fun toggleBoss() {
         val now = !Hw.boss(this)
         Hw.setBoss(this, now)
         history.clear(); Store.clearChat(this); ImageStore.clear(); clearPending(); resetViews(); updateLevel()
-        if (now) {
-            addBubble("Hos geldin Omer Faruk Danis! Patron Ozel Modu aktif. Tum kisitlamalar kaldirildi.", false)
-        } else {
-            Toast.makeText(this, "Patron modu kapandi", Toast.LENGTH_SHORT).show()
-            showWelcome()
-        }
+        if (now) addBubble("👑 Hoş geldin Ömer Faruk Danış! Patron Özel Modu aktif.", false)
+        else { Toast.makeText(this, "Patron modu kapandi", Toast.LENGTH_SHORT).show(); showWelcome() }
     }
 
     private fun lastTopic(): String {
@@ -509,16 +604,15 @@ class MainActivity : Activity() {
         val topic = Measure.topic(t)
         addBubble(t, true)
         if (topic.isEmpty() && history.isEmpty()) {
-            addBubble("Hangi konuda olceyim? Ornegin: Kesirler konusunda beni olc.", false)
+            addBubble("Hangi konuda ölçeyim? Örneğin: Kesirler konusunda beni ölç.", false)
             return
         }
-        addBubble("Tamam, seni olcuyorum. 5 kisa soru hazirliyorum...", false)
+        addBubble("Tamam, seni ölçüyorum. 5 kısa soru hazırlıyorum… 🎯", false)
         val ctx = history.takeLast(8).joinToString("\n") {
-            (if (it.first == "user") "Ogrenci: " else "Kavra: ") + shown(it.second).take(500)
+            (if (it.first == "user") "Öğrenci: " else "Kavra: ") + shown(it.second).take(500)
         }
         startActivity(Intent(this, QuizActivity::class.java).putExtra("topic", topic).putExtra("ctx", ctx))
     }
-
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -532,16 +626,27 @@ class MainActivity : Activity() {
                     input.setSelection(input.text.length)
                 }
             }
+            reqCrop -> {
+                val uri = data.data ?: return
+                startActivityForResult(Intent(this, CropActivity::class.java).putExtra("uri", uri.toString()), 77)
+            }
+            77 -> {
+                val res = croppedResult ?: return
+                croppedResult = null
+                if (res.third == "__QUIZ_FROM_IMAGE__") {
+                    val id = UUID.randomUUID().toString().replace("-", "").take(12)
+                    ImageStore.put(MediaAttachment(id, "image/jpeg", res.first, "Test Görseli"))
+                    startActivity(Intent(this, QuizActivity::class.java).putExtra("topic", "Görsel Konu Testi").putExtra("media_id", id))
+                    return
+                }
+                pendingItems.add(PendingItem("image/jpeg", res.first, res.second, "Kırpılan Soru"))
+                renderPreviews()
+                if (res.third.isNotEmpty()) sendMsg(res.third, false)
+            }
             reqCamera -> {
                 val bmp = data.extras?.get("data") as? Bitmap ?: return
-                Thread {
-                    runCatching { Images.prepareBitmap(bmp) }.onSuccess { (b64, thumb) ->
-                        runOnUiThread {
-                            pendingItems.add(PendingItem("image/jpeg", b64, thumb, "Kamera"))
-                            renderPreviews()
-                        }
-                    }
-                }.start()
+                CropActivity.tempBitmap = bmp
+                startActivityForResult(Intent(this, CropActivity::class.java), 77)
             }
             reqMultiImg -> {
                 val uris = ArrayList<Uri>()
