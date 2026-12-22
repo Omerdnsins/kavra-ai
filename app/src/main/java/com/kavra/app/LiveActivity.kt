@@ -125,7 +125,7 @@ class LiveActivity : Activity() {
             }
             override fun onResults(results: Bundle?) {
                 listening = false
-                val spoken = results?.getStringArrayList(RecognizerIntent.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
                     handleSpoken(spoken)
                 } else if (active) {

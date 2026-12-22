@@ -169,7 +169,7 @@ class MainActivity : Activity() {
             .setItems(opts) { _, which ->
                 when (which) {
                     0 -> DailyHub.show(this) { updateLevel() }
-                    1 -> startActivity(Intent(this, MebExamActivity::class.java))
+                    1 -> sendMsg("MEB tarzı açık uçlu bir sınav senaryosu hazırla. Önce hangi ders ve sınıf olduğunu sor.")
                     2 -> startTimedMock()
                     3 -> sendMsg("Benimle İngilizce Kelime ve Telaffuz Koçu modunda çalış. Bana seviyeme uygun 1 İngilizce kelime ve örnek cümle ver, okunuşunu yaz ve benden bu kelimeyi cümle içinde kullanmamı iste (mikrofonla söyleyeceğim).")
                     4 -> FormulaLibrary.show(this)
