@@ -17,6 +17,8 @@ jobs:
         with:
           gradle-version: '8.9'
           cache-disabled: true
+      - name: Imza anahtari
+        run: echo "${{ secrets.KAVRA_JKS }}" | base64 -d > app/kavra.jks
       - name: Android SDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
