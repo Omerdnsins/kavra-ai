@@ -28,8 +28,8 @@
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" android:orientation="vertical">
 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Taşıma ve Yedekleme" android:textColor="#1F2937" android:textSize="17sp" android:textStyle="bold" />
 <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Tüm sohbetlerini, profilini ve kartlarını tek dokunuşla yedekleyip başka cihaza taşıyabilirsin." android:textColor="#374151" android:textSize="14sp" />
-<Button android:id="@+id/btnExport" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="Yedeği Panoya Kopyala (Dışa Aktar)" />
-<Button android:id="@+id/btnImport" style="@style/BtnAlt" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Yedekten Geri Yükle (İçe Aktar)" />
+<Button android:id="@+id/btnExport" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="Yedeği Gönder (Bluetooth / Wi-Fi)" />
+<Button android:id="@+id/btnImport" style="@style/BtnAlt" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Yedek Dosyasını Yükle" />
 </LinearLayout>
 
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

@@ -3,7 +3,6 @@ package com.kavra.app
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
@@ -14,8 +13,10 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
+import java.io.File
 
 class SettingsActivity : Activity() {
+    private val REQ_IMPORT = 41
     private lateinit var tvKey: TextView
     private lateinit var tvAge: TextView
     private lateinit var tvProfile: TextView
@@ -74,37 +75,17 @@ class SettingsActivity : Activity() {
                 .setTitle("🔐 Şifreli Yedek Oluştur")
                 .setMessage("Yedek dosyasını AES-256 ile kilitlemek için bir şifre belirle:")
                 .setView(pwBox)
-                .setPositiveButton("Yedeği Kopyala") { _, _ ->
-                    val data = BackupManager.exportData(this, pwBox.text.toString())
-                    val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("Kavra Yedek", data))
-                    Toast.makeText(this, "✔ Şifreli yedek panoya kopyalandı!", Toast.LENGTH_LONG).show()
+                .setPositiveButton("Gönder") { _, _ ->
+                    shareBackup(pwBox.text.toString())
                 }
                 .setNegativeButton("Vazgeç", null)
                 .show()
         }
         findViewById<Button>(R.id.btnImport).setOnClickListener {
-            val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(40, 20, 40, 10) }
-            val box = EditText(this).apply { hint = "KVR_ENC_V2::... veya KAVRA_BACKUP::..." }
-            val pwBox = EditText(this).apply {
-                hint = "Yedek şifresi (şifreliyse gir)"
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            }
-            layout.addView(box)
-            layout.addView(pwBox)
-            AlertDialog.Builder(this)
-                .setTitle("Yedekten Geri Yükle")
-                .setView(layout)
-                .setPositiveButton("Yükle") { _, _ ->
-                    if (BackupManager.importData(this, box.text.toString(), pwBox.text.toString())) {
-                        refresh()
-                        Toast.makeText(this, "✔ Tüm veriler başarıyla yüklendi!", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(this, "✖ Hatalı yedek metni veya yanlış şifre.", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .setNegativeButton("Vazgeç", null)
-                .show()
+            val pick = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*")
+            startActivityForResult(pick, REQ_IMPORT)
         }
         btnShield.setOnClickListener {
             val next = !Store.screenShield(this)
@@ -128,6 +109,44 @@ class SettingsActivity : Activity() {
                 Toast.makeText(this, "Tüm veriler silindi", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    private fun shareBackup(password: String) {
+        File(cacheDir, BackupProvider.NAME).writeText(BackupManager.exportData(this, password))
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_STREAM, BackupProvider.URI)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        send.clipData = ClipData.newRawUri("Kavra Yedek", BackupProvider.URI)
+        startActivity(Intent.createChooser(send, "Bluetooth veya Quick Share seç"))
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val uri = data?.data ?: return
+        if (requestCode != REQ_IMPORT || resultCode != RESULT_OK) return
+        val raw = runCatching {
+            contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+        }.getOrNull()
+        if (raw == null) {
+            Toast.makeText(this, "✖ Dosya okunamadı.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val pwBox = EditText(this).apply {
+            hint = "Yedek şifresi (şifreliyse gir)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Yedekten Geri Yükle")
+            .setView(pwBox)
+            .setPositiveButton("Yükle") { _, _ ->
+                val ok = BackupManager.importData(this, raw, pwBox.text.toString())
+                if (ok) refresh()
+                val msg = if (ok) "✔ Tüm veriler başarıyla yüklendi!" else "✖ Hatalı dosya veya yanlış şifre."
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Vazgeç", null)
+            .show()
     }
 
     private fun showPinDialog() {
