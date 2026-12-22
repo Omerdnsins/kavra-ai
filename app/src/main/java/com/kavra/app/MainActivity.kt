@@ -84,6 +84,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnLive).setOnClickListener { showLiveMenu() }
         findViewById<Button>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         findViewById<Button>(R.id.btnHistory).setOnClickListener { showToolsMenu() }
+        findViewById<Button>(R.id.btnPast).setOnClickListener { showHistoryDialog() }
         findViewById<Button>(R.id.btnNew).setOnClickListener { newChat() }
         findViewById<Button>(R.id.btnCards).setOnClickListener { startActivity(Intent(this, DecksActivity::class.java)) }
         findViewById<Button>(R.id.btnAttach).setOnClickListener { showAttachMenu() }
