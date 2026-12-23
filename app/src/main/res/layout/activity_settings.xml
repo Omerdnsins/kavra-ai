@@ -1,40 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F6FA" android:orientation="vertical">
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_header" android:padding="16dp" android:text="Ayarlar" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#131314" android:orientation="vertical">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#131314" android:padding="16dp" android:text="Ayarlar" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" />
 <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
 
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Gemini anahtarı" android:textColor="#1F2937" android:textSize="17sp" android:textStyle="bold" />
-<TextView android:id="@+id/tvKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#374151" android:textSize="15sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Gemini anahtarı" android:textColor="#E3E3E3" android:textSize="17sp" android:textStyle="bold" />
+<TextView android:id="@+id/tvKey" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#E3E3E3" android:textSize="15sp" />
 <Button android:id="@+id/btnKeyChange" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="Anahtar sihirbazını aç" />
 <Button android:id="@+id/btnKeyDelete" style="@style/BtnDanger" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Anahtarı sil" />
 </LinearLayout>
 
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Anlatım seviyesi" android:textColor="#1F2937" android:textSize="17sp" android:textStyle="bold" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Anlatım seviyesi" android:textColor="#E3E3E3" android:textSize="17sp" android:textStyle="bold" />
 <TextView android:id="@+id/tvAge" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#2563EB" android:textSize="16sp" android:textStyle="bold" />
 <SeekBar android:id="@+id/seekAge" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" />
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sohbette &quot;15 yaş seviyesine çık&quot; yazarak da değiştirebilirsin." android:textColor="#6B7280" android:textSize="13sp" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sohbette &quot;15 yaş seviyesine çık&quot; yazarak da değiştirebilirsin." android:textColor="#9AA0A6" android:textSize="13sp" />
 </LinearLayout>
 
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Öğrenci profili" android:textColor="#1F2937" android:textSize="17sp" android:textStyle="bold" />
-<TextView android:id="@+id/tvProfile" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#374151" android:textSize="15sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Öğrenci profili" android:textColor="#E3E3E3" android:textSize="17sp" android:textStyle="bold" />
+<TextView android:id="@+id/tvProfile" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#E3E3E3" android:textSize="15sp" />
 <Button android:id="@+id/btnMirror" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="Ayna Testi'ni aç" />
 <Button android:id="@+id/btnProfileReset" style="@style/BtnAlt" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Profili sıfırla" />
 </LinearLayout>
 
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Taşıma ve Yedekleme" android:textColor="#1F2937" android:textSize="17sp" android:textStyle="bold" />
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Tüm sohbetlerini, profilini ve kartlarını tek dokunuşla yedekleyip başka cihaza taşıyabilirsin." android:textColor="#374151" android:textSize="14sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Taşıma ve Yedekleme" android:textColor="#E3E3E3" android:textSize="17sp" android:textStyle="bold" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Tüm sohbetlerini, profilini ve kartlarını tek dokunuşla yedekleyip başka cihaza taşıyabilirsin." android:textColor="#E3E3E3" android:textSize="14sp" />
 <Button android:id="@+id/btnExport" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="Yedeği Gönder (Bluetooth / Wi-Fi)" />
 <Button android:id="@+id/btnImport" style="@style/BtnAlt" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:text="Yedek Dosyasını Yükle" />
 </LinearLayout>
 
 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Güvenlik ve Veriler" android:textColor="#1F2937" android:textSize="17sp" android:textStyle="bold" />
-<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Tüm veriler AES-256 donanım şifrelemesi ile korunmaktadır. Geliştirici: Türk Geliştirici Ömer Faruk Danış." android:textColor="#374151" android:textSize="14sp" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Güvenlik ve Veriler" android:textColor="#E3E3E3" android:textSize="17sp" android:textStyle="bold" />
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="Tüm veriler AES-256 donanım şifrelemesi ile korunmaktadır. Geliştirici: Türk Geliştirici Ömer Faruk Danış." android:textColor="#E3E3E3" android:textSize="14sp" />
 <Switch android:id="@+id/swRemind" android:layout_width="match_parent" android:layout_height="48dp" android:text="⏰ Günlük hatırlatıcı (19:00)" />
 <Switch android:id="@+id/swOdev" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="📚 Ödev Modu" />
 <Button android:id="@+id/btnShield" style="@style/BtnAlt" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="10dp" android:text="Ekran Kalkanı: Açık" />

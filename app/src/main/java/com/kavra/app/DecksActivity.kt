@@ -92,7 +92,7 @@ class DecksActivity : Activity() {
             val e = TextView(this)
             e.text = "Henüz deste yok. Yukarıya bir konu yazıp ilk destenı oluştur."
             e.textSize = 15f
-            e.setTextColor(0xFF6B7280.toInt())
+            e.setTextColor(0xFF9AA0A6.toInt())
             list.addView(e)
             return
         }
@@ -111,12 +111,12 @@ class DecksActivity : Activity() {
         t.text = d.name
         t.textSize = 17f
         t.setTypeface(null, Typeface.BOLD)
-        t.setTextColor(0xFF1F2937.toInt())
+        t.setTextColor(0xFFE3E3E3.toInt())
         val known = d.cards.count { it.box > 0 }
         val s = TextView(this)
         s.text = "${d.cards.size} kart · $known biliniyor"
         s.textSize = 13f
-        s.setTextColor(0xFF6B7280.toInt())
+        s.setTextColor(0xFF9AA0A6.toInt())
         box.addView(t)
         box.addView(s)
 

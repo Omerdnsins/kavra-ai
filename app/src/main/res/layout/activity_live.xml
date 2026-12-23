@@ -40,7 +40,7 @@
                 android:id="@+id/tvUserHeard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="#CBD5E1"
+                android:textColor="#3C4043"
                 android:textSize="16sp" />
 
             <TextView

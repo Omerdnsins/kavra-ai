@@ -141,10 +141,10 @@ class QuizActivity : Activity() {
             val v = options.getChildAt(k) as Button
             if (k == q.c) {
                 v.setBackgroundResource(R.drawable.bg_btn_ok)
-                v.setTextColor(0xFF065F46.toInt())
+                v.setTextColor(0xFFA7F3D0.toInt())
             } else if (k == i) {
                 v.setBackgroundResource(R.drawable.bg_btn_danger)
-                v.setTextColor(0xFFB91C1C.toInt())
+                v.setTextColor(0xFFF2B8B5.toInt())
             }
             pad(v)
         }

@@ -17,7 +17,7 @@ class PlannerActivity : Activity() {
         val d = resources.displayMetrics.density
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F4F6FA"))
+            setBackgroundColor(Color.parseColor("#131314"))
         }
 
         val header = TextView(this).apply {
@@ -43,7 +43,7 @@ class PlannerActivity : Activity() {
         val tvOut = TextView(this).apply {
             text = "Hata Defterindeki zayıf konuların otomatik olarak plana dahil edilir."
             textSize = 15f
-            setTextColor(Color.parseColor("#1F2937"))
+            setTextColor(Color.parseColor("#E3E3E3"))
             setPadding(0, (14 * d).toInt(), 0, 0)
         }
         val btn = Button(this, null, 0, R.style.BtnPrimary).apply {

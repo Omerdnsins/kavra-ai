@@ -25,13 +25,13 @@ object PomodoroTimer {
             text = format(remainingMs)
             textSize = 42f
             gravity = Gravity.CENTER
-            setTextColor(0xFF1E3A8A.toInt())
+            setTextColor(0xFFA8C7FA.toInt())
         }
         val sub = TextView(c).apply {
             text = if (running) "Odaklanma sürüyor... Hedef: +30 XP" else "25 dakikalık kesintisiz çalışma seansı"
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(0xFF475569.toInt())
+            setTextColor(0xFFC4C7C5.toInt())
         }
         box.addView(tv)
         box.addView(sub)

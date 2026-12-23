@@ -16,7 +16,7 @@ class MindMapView(context: Context, spec: String) : LinearLayout(context) {
         val pad = (12 * d).toInt()
         setPadding(pad, pad, pad, pad)
         background = GradientDrawable().apply {
-            setColor(Color.parseColor("#EEF2FF"))
+            setColor(Color.parseColor("#282A2C"))
             cornerRadius = 16 * d
             setStroke((1.5f * d).toInt(), Color.parseColor("#6366F1"))
         }
@@ -48,7 +48,7 @@ class MindMapView(context: Context, spec: String) : LinearLayout(context) {
                 background = GradientDrawable().apply {
                     setColor(Color.WHITE)
                     cornerRadius = 10 * d
-                    setStroke(1, Color.parseColor("#CBD5E1"))
+                    setStroke(1, Color.parseColor("#3C4043"))
                 }
             }
             val lp = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

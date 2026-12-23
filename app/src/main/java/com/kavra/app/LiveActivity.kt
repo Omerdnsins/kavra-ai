@@ -47,7 +47,7 @@ class LiveActivity : Activity() {
 
         findViewById<Button>(R.id.btnLiveClose).setOnClickListener { finish() }
         btnAction.setOnClickListener {
-            tts?.stop()
+            stopSpeaking()
             startListening()
         }
 
@@ -189,18 +189,43 @@ class LiveActivity : Activity() {
         }.start()
     }
 
+    private var player: android.media.MediaPlayer? = null
+    private var turn = 0
+
+    private fun stopSpeaking() {
+        turn++
+        player?.release()
+        player = null
+        tts?.stop()
+    }
+
     private fun speakOut(raw: String) {
         val clean = Voice.clean(raw)
-        if (ttsReady) {
-            tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
-        }
+        stopSpeaking()
+        val mine = turn
+        Thread {
+            val wav = GeminiTts.synth(this, clean)
+            runOnUiThread {
+                if (mine != turn || isDestroyed) return@runOnUiThread
+                val ok = wav != null && runCatching {
+                    player = android.media.MediaPlayer().apply {
+                        setDataSource(wav.path)
+                        setOnCompletionListener { if (active) startListening() }
+                        prepare()
+                        start()
+                    }
+                }.isSuccess
+                // Gemini sesi alinamazsa telefonun sesi kullanilir
+                if (!ok && ttsReady) tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
+            }
+        }.start()
     }
 
     override fun onDestroy() {
         active = false
         pulseAnim?.cancel()
         sr?.destroy()
-        tts?.stop()
+        stopSpeaking()
         tts?.shutdown()
         super.onDestroy()
     }

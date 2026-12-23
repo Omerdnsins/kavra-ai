@@ -27,8 +27,8 @@ object CalcDialog {
             textSize = 22f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.END
-            setTextColor(Color.parseColor("#0F172A"))
-            setBackgroundColor(Color.parseColor("#E2E8F0"))
+            setTextColor(Color.parseColor("#E3E3E3"))
+            setBackgroundColor(Color.parseColor("#282A2C"))
             val p = (12 * d).toInt()
             setPadding(p, p, p, p)
         }
@@ -72,7 +72,7 @@ object CalcDialog {
         val formulas = TextView(c).apply {
             text = "📐 Hızlı Formüller:\n• Üçgen Alanı = (Taban × Yükseklik) / 2\n• Daire Alanı = π × r²  |  Çevre = 2 × π × r\n• Hız = Yol / Zaman  |  Pisagor: a² + b² = c²"
             textSize = 12f
-            setTextColor(Color.parseColor("#475569"))
+            setTextColor(Color.parseColor("#C4C7C5"))
             setPadding(0, (10 * d).toInt(), 0, 0)
         }
         root.addView(formulas)

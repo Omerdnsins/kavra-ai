@@ -98,11 +98,11 @@ class KeyGuideActivity : Activity() {
         t.text = title
         t.textSize = 16f
         t.setTypeface(null, Typeface.BOLD)
-        t.setTextColor(0xFF1F2937.toInt())
+        t.setTextColor(0xFFE3E3E3.toInt())
         val s = TextView(this)
         s.text = desc
         s.textSize = 14f
-        s.setTextColor(0xFF4B5563.toInt())
+        s.setTextColor(0xFFC4C7C5.toInt())
         col.addView(t)
         col.addView(s)
         val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)

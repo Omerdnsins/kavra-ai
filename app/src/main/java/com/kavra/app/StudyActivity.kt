@@ -50,7 +50,7 @@ class StudyActivity : Activity() {
         tvCard.setBackgroundResource(if (answer) R.drawable.bg_chip else R.drawable.bg_card)
         val p = (24 * d).toInt()
         tvCard.setPadding(p, p, p, p)
-        tvCard.setTextColor(if (answer) 0xFF1E3A8A.toInt() else 0xFF1F2937.toInt())
+        tvCard.setTextColor(if (answer) 0xFFA8C7FA.toInt() else 0xFFE3E3E3.toInt())
     }
 
     private fun setButtons(visible: Boolean) {

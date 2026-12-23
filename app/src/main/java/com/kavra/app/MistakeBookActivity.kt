@@ -21,7 +21,7 @@ class MistakeBookActivity : Activity() {
         val d = resources.displayMetrics.density
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F4F6FA"))
+            setBackgroundColor(Color.parseColor("#131314"))
         }
 
         val header = TextView(this).apply {
@@ -123,7 +123,7 @@ class MistakeBookActivity : Activity() {
             val empty = TextView(this).apply {
                 text = "Harika! Hata defterinde bekleyen yanlış soru yok.\nTest veya MEB senaryo sınavı çözdükçe yanlışların buraya otomatik eklenir."
                 textSize = 15f
-                setTextColor(Color.parseColor("#6B7280"))
+                setTextColor(Color.parseColor("#9AA0A6"))
             }
             listLayout.addView(empty)
             return
@@ -144,7 +144,7 @@ class MistakeBookActivity : Activity() {
             val qTv = TextView(this).apply {
                 text = item.question
                 textSize = 15f
-                setTextColor(Color.parseColor("#1F2937"))
+                setTextColor(Color.parseColor("#E3E3E3"))
                 setPadding(0, (6 * d).toInt(), 0, (10 * d).toInt())
             }
             val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }

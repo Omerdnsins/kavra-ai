@@ -16,7 +16,7 @@ class WhiteboardView(context: Context, private val spec: String) : View(context)
     }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.parseColor("#DBEAFE")
+        color = Color.parseColor("#282A2C")
     }
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
