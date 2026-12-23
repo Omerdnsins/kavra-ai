@@ -88,6 +88,13 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btnHistory).setOnClickListener { showToolsMenu() }
         findViewById<Button>(R.id.btnPast).setOnClickListener { showHistoryDialog() }
         findViewById<Button>(R.id.btnNew).setOnClickListener { newChat() }
+        findViewById<Button>(R.id.btnMenu).setOnClickListener { anchor ->
+            val ids = intArrayOf(R.id.btnNew, R.id.btnPast, R.id.btnHistory, R.id.btnLive, R.id.btnCards, R.id.btnSettings)
+            val menu = android.widget.PopupMenu(this, anchor)
+            ids.forEachIndexed { i, id -> menu.menu.add(0, i, i, findViewById<Button>(id).text) }
+            menu.setOnMenuItemClickListener { findViewById<Button>(ids[it.itemId]).performClick(); true }
+            menu.show()
+        }
         findViewById<Button>(R.id.btnCards).setOnClickListener { startActivity(Intent(this, DecksActivity::class.java)) }
         findViewById<Button>(R.id.btnAttach).setOnClickListener { showAttachMenu() }
         findViewById<Button>(R.id.btnMic).setOnClickListener { startVoiceInput() }
@@ -111,9 +118,6 @@ class MainActivity : Activity() {
         if (Store.pinHash(this).isNotEmpty() && !LockActivity.unlockedThisSession) {
             startActivity(Intent(this, LockActivity::class.java))
             return
-        }
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 77)
         }
         updateLevel()
         if (!busy) {
