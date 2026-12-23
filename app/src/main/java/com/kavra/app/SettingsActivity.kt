@@ -36,6 +36,15 @@ class SettingsActivity : Activity() {
         seek = findViewById(R.id.seekAge)
         btnKeyDelete = findViewById(R.id.btnKeyDelete)
         btnShield = findViewById(R.id.btnShield)
+        val remind = getSharedPreferences("remind", 0)
+        findViewById<android.widget.Switch>(R.id.swRemind).apply {
+            isChecked = remind.getBoolean("on", false)
+            setOnCheckedChangeListener { _, on ->
+                remind.edit().putBoolean("on", on).apply()
+                Reminder.set(this@SettingsActivity, on)
+                if (on && android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 78)
+            }
+        }
         val odev = getSharedPreferences("odev", 0)
         findViewById<android.widget.Switch>(R.id.swOdev).apply {
             isChecked = odev.getBoolean("on", false)

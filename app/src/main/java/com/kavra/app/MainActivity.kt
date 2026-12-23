@@ -73,6 +73,7 @@ class MainActivity : Activity() {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
         setContentView(R.layout.activity_main)
+        if (getSharedPreferences("remind", 0).getBoolean("on", false)) Reminder.set(this, true)
         window.statusBarColor = 0xFF131314.toInt()
         window.navigationBarColor = 0xFF131314.toInt()
         chat = findViewById(R.id.chat)
@@ -104,6 +105,7 @@ class MainActivity : Activity() {
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val res = tts?.setLanguage(Locale("tr", "TR"))
+                Voice.setup(tts)
                 ttsReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
             }
         }
@@ -326,7 +328,7 @@ class MainActivity : Activity() {
     private fun speakText(raw: String) {
         if (!ttsReady) return
         if (tts?.isSpeaking == true) { tts?.stop(); return }
-        val clean = raw.replace(Regex("[#*•📷📄📎]"), " ").trim()
+        val clean = Voice.clean(raw)
         tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
     }
 
@@ -445,10 +447,12 @@ class MainActivity : Activity() {
         }
         scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
         return tv
-    }    private fun showHistoryDialog() {
+    }    private fun showHistoryDialog(query: String = "") {
         if (busy) return
-        val list = ChatHistory.getAll(this)
-        if (list.isEmpty()) { Toast.makeText(this, "Henüz kayıtlı sohbet geçmişi yok.", Toast.LENGTH_SHORT).show(); return }
+        val list = ChatHistory.getAll(this).filter { s ->
+            query.isBlank() || s.title.contains(query, true) || s.messages.any { it.second.contains(query, true) }
+        }
+        if (list.isEmpty()) { Toast.makeText(this, if (query.isBlank()) "Henüz kayıtlı sohbet geçmişi yok." else "Eşleşen sohbet yok.", Toast.LENGTH_SHORT).show(); return }
         val labels = list.map { "${it.title}\n(${it.date})" }.toTypedArray()
         AlertDialog.Builder(this)
             .setTitle("Geçmiş Sohbetler (Silmek için basılı tut)")
@@ -459,6 +463,12 @@ class MainActivity : Activity() {
                 Store.saveChat(this, history); ImageStore.clear(); clearPending(); resetViews()
                 for ((r, t) in history) addBubble(shown(t), r == "user")
                 if (history.isNotEmpty() && history.last().first == "model") addActions()
+            }
+            .setNeutralButton("🔍 Ara") { _, _ ->
+                val box = android.widget.EditText(this)
+                AlertDialog.Builder(this).setTitle("Sohbetlerde ara").setView(box)
+                    .setPositiveButton("Ara") { _, _ -> showHistoryDialog(box.text.toString().trim()) }
+                    .setNegativeButton("Vazgeç", null).show()
             }
             .setNegativeButton("Kapat", null).show()
             .listView.setOnItemLongClickListener { _, _, pos, _ ->

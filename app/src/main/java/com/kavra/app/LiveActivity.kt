@@ -55,7 +55,7 @@ class LiveActivity : Activity() {
 
         tts = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                tts?.setLanguage(Locale("tr", "TR"))
+                Voice.setup(tts)
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {}
                     override fun onDone(utteranceId: String?) {
@@ -190,9 +190,7 @@ class LiveActivity : Activity() {
     }
 
     private fun speakOut(raw: String) {
-        tvStatus.text = "🔊 Kavra konuşuyor…"
-        btnAction.text = "Sözünü Kes & Konuş"
-        val clean = raw.replace(Regex("[#*•📷📄📎]"), " ").trim()
+        val clean = Voice.clean(raw)
         if (ttsReady) {
             tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
         }
