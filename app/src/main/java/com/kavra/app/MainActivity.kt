@@ -73,6 +73,8 @@ class MainActivity : Activity() {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
         setContentView(R.layout.activity_main)
+        window.statusBarColor = 0xFF131314.toInt()
+        window.navigationBarColor = 0xFF131314.toInt()
         chat = findViewById(R.id.chat)
         scroll = findViewById(R.id.scroll)
         input = findViewById(R.id.input)
@@ -101,7 +103,7 @@ class MainActivity : Activity() {
 
         history.addAll(Store.chat(this))
         for ((r, t) in history) addBubble(shown(t), r == "user")
-        if (history.isNotEmpty() && history.last().first == "model" && !Hw.on(this) && !Hw.boss(this)) addActions()
+        if (history.isNotEmpty() && history.last().first == "model") addActions()
     }
 
     override fun onResume() {
@@ -109,6 +111,9 @@ class MainActivity : Activity() {
         if (Store.pinHash(this).isNotEmpty() && !LockActivity.unlockedThisSession) {
             startActivity(Intent(this, LockActivity::class.java))
             return
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 77)
         }
         updateLevel()
         if (!busy) {
@@ -189,8 +194,6 @@ class MainActivity : Activity() {
     private fun updateLevel() {
         val badge = "${Store.rank(this)} · ${Store.xp(this)} XP · 🔥${Store.streak(this)}"
         level.text = when {
-            !Store.decoyActive && Hw.boss(this) -> "👑 Patron Modu · $badge"
-            !Store.decoyActive && Hw.on(this) -> "📚 Ödev Modu · $badge"
             else -> "${Store.age(this)} yaş · $badge"
         }
     }
@@ -248,8 +251,8 @@ class MainActivity : Activity() {
                 val badge = TextView(this)
                 badge.text = "📄 ${item.label.take(18)}"
                 badge.textSize = 13f
-                badge.setTextColor(0xFF1E3A8A.toInt())
-                badge.setBackgroundResource(R.drawable.bg_chip)
+                badge.setTextColor(0xFF7CACF8.toInt())
+                badge.setBackgroundResource(R.drawable.bg_dark)
                 val p = (10 * d).toInt()
                 badge.setPadding(p, p, p, p)
                 val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -333,15 +336,15 @@ class MainActivity : Activity() {
         val d = resources.displayMetrics.density
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val pad = (16 * d).toInt(); box.setPadding(pad, pad, pad, pad)
-        box.background = GradientDrawable().apply { setColor(0xFFFFFFFF.toInt()); cornerRadius = 20 * d; setStroke(1, 0xFFDDE2EA.toInt()) }
+        box.background = GradientDrawable().apply { setColor(0xFF131314.toInt()) }
 
         val title = TextView(this).apply {
-            text = "Merhaba, ben Kavra 👋"; textSize = 21f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF1E3A8A.toInt())
+            text = "Merhaba 👋\nBugün ne öğrenelim?"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF7CACF8.toInt())
         }
         val sub = TextView(this).apply {
             text = "Seviye: ${Store.age(this@MainActivity)} yaş · ${Store.rank(this@MainActivity)} (${Store.xp(this@MainActivity)} XP)\n" +
                 "Soldaki 📎 ile soru kırpıp 3 farklı modda çalışabilir, 'Geçmiş' menüsünden Hata Defteri ve Hesap Makinesine ulaşabilirsin."
-            textSize = 14f; setTextColor(0xFF4B5563.toInt()); setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
+            textSize = 14f; setTextColor(0xFF9AA0A6.toInt()); setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
         }
         box.addView(title)
         box.addView(sub)
@@ -356,8 +359,8 @@ class MainActivity : Activity() {
         )
         for (c in starters) {
             val chip = TextView(this).apply {
-                text = c; textSize = 14f; setTextColor(0xFF1E3A8A.toInt())
-                setBackgroundResource(R.drawable.bg_chip); setPadding(ph, pv, ph, pv); setOnClickListener { sendMsg(c) }
+                text = c; textSize = 14f; setTextColor(0xFF7CACF8.toInt())
+                setBackgroundResource(R.drawable.bg_dark); setPadding(ph, pv, ph, pv); setOnClickListener { sendMsg(c) }
             }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (7 * d).toInt() }
             box.addView(chip, lp)
@@ -397,13 +400,12 @@ class MainActivity : Activity() {
             text = cleanText.ifEmpty { "Görsel şema hazırlandı:" }
             textSize = 16f; setLineSpacing(0f, 1.15f); setTextIsSelectable(true)
             maxWidth = resources.displayMetrics.widthPixels * 85 / 100
-            setTextColor(if (mine) 0xFFFFFFFF.toInt() else 0xFF1F2937.toInt())
+            setTextColor(if (mine) 0xFFE3E3E3.toInt() else 0xFFE3E3E3.toInt())
             setPadding((14 * d).toInt(), (10 * d).toInt(), (14 * d).toInt(), (10 * d).toInt())
         }
         val big = 18 * d; val small = 4 * d
         tv.background = GradientDrawable().apply {
-            setColor(if (mine) 0xFF2563EB.toInt() else 0xFFFFFFFF.toInt())
-            if (!mine) setStroke(1, 0xFFDDE2EA.toInt())
+            setColor(if (mine) 0xFF282A2C.toInt() else 0xFF131314.toInt())
             cornerRadii = if (mine) floatArrayOf(big, big, big, big, small, small, big, big) else floatArrayOf(big, big, big, big, big, big, small, small)
         }
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -452,7 +454,7 @@ class MainActivity : Activity() {
                 sessionId = selected.id; history.clear(); history.addAll(selected.messages)
                 Store.saveChat(this, history); ImageStore.clear(); clearPending(); resetViews()
                 for ((r, t) in history) addBubble(shown(t), r == "user")
-                if (history.isNotEmpty() && history.last().first == "model" && !Hw.on(this) && !Hw.boss(this)) addActions()
+                if (history.isNotEmpty() && history.last().first == "model") addActions()
             }
             .setNegativeButton("Kapat", null).show()
             .listView.setOnItemLongClickListener { _, _, pos, _ ->
@@ -484,8 +486,8 @@ class MainActivity : Activity() {
         )
         for ((label, action) in items) {
             val chip = TextView(this).apply {
-                text = label; textSize = 13f; setTextColor(0xFF1E3A8A.toInt())
-                setBackgroundResource(R.drawable.bg_chip); setPadding(ph, pv, ph, pv)
+                text = label; textSize = 13f; setTextColor(0xFF7CACF8.toInt())
+                setBackgroundResource(R.drawable.bg_dark); setPadding(ph, pv, ph, pv)
                 setOnClickListener { action() }
             }
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -504,19 +506,10 @@ class MainActivity : Activity() {
         if (busy) return
         if (t.isEmpty() && pendingItems.isEmpty()) return
 
-        if (pendingItems.isEmpty() && Codes.isTrollCode(t)) {
-            input.setText("")
-            TrollOverlay.trigger(this) { speakText(it) }
-            return
-        }
-        if (pendingItems.isEmpty() && Codes.isHwCode(t)) { input.setText(""); toggleHw(); return }
-        if (pendingItems.isEmpty() && Codes.isBossCode(t)) { input.setText(""); toggleBoss(); return }
         if (!hasKey()) { startActivity(Intent(this, KeyGuideActivity::class.java)); return }
 
-        val boss = !Store.decoyActive && Hw.boss(this)
-        val hw = !Store.decoyActive && Hw.on(this)
 
-        if (!boss && Brain.isCheatingAttempt(t)) {
+        if (Brain.isCheatingAttempt(t)) {
             input.setText(""); hideWelcome()
             addBubble(t, true)
             addBubble("⚠️ Uyarı: Kavra AI sınavlarda kopya çekme taktikleri veya yöntemleri paylaşmaz. Konuyu gerçekten öğrenmek istersen adım adım anlatabilirim!", false)
@@ -525,8 +518,8 @@ class MainActivity : Activity() {
         val hasMedia = pendingItems.isNotEmpty()
         input.setText(""); hideWelcome(); removeActions()
 
-        if (allowMeasure && !hw && !boss && !hasMedia && Measure.isMeasure(t)) { startMeasure(t); return }
-        if (!hw && !boss) { Brain.detectAge(t)?.let { Store.setAge(this, it); updateLevel() } }
+        if (allowMeasure && !hasMedia && Measure.isMeasure(t)) { startMeasure(t); return }
+        run { Brain.detectAge(t)?.let { Store.setAge(this, it); updateLevel() } }
 
         val tagBuilder = StringBuilder()
         if (hasMedia) {
@@ -546,7 +539,7 @@ class MainActivity : Activity() {
         setBusy(true)
         typing = addBubble("Kavra düşünüyor…", false).also { it.setTypeface(null, Typeface.ITALIC) }
 
-        val sys = when { boss -> Hw.BOSS_PROMPT; hw -> Hw.PROMPT; else -> Brain.system(this) }
+        val sys = Brain.system(this)
         val snap = ArrayList(history.takeLast(20))
         Thread {
             val r = runCatching { Gemini.chat(this, sys, snap) }
@@ -560,7 +553,7 @@ class MainActivity : Activity() {
                     Store.addXp(this, 5)
                     updateLevel()
                     addBubble(it, false)
-                    if (!hw && !boss) addActions()
+                    addActions()
                 }.onFailure {
                     history.removeAt(history.size - 1)
                     addBubble("⚠ " + Gemini.friendly(it), false)
@@ -569,21 +562,7 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun toggleHw() {
-        val now = !Hw.on(this)
-        Hw.setOn(this, now)
-        history.clear(); Store.clearChat(this); ImageStore.clear(); clearPending(); resetViews(); updateLevel()
-        if (now) addBubble("📚 Sınırsız Ödev Modu açıldı. Kapatmak için şifreyi tekrar yaz.", false)
-        else { Toast.makeText(this, "Ödev modu kapandı", Toast.LENGTH_SHORT).show(); showWelcome() }
-    }
 
-    private fun toggleBoss() {
-        val now = !Hw.boss(this)
-        Hw.setBoss(this, now)
-        history.clear(); Store.clearChat(this); ImageStore.clear(); clearPending(); resetViews(); updateLevel()
-        if (now) addBubble("👑 Hoş geldin Ömer Faruk Danış! Patron Özel Modu aktif.", false)
-        else { Toast.makeText(this, "Patron modu kapandi", Toast.LENGTH_SHORT).show(); showWelcome() }
-    }
 
     private fun lastTopic(): String {
         for (i in history.indices.reversed()) {

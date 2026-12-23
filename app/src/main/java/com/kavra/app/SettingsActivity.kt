@@ -36,6 +36,11 @@ class SettingsActivity : Activity() {
         seek = findViewById(R.id.seekAge)
         btnKeyDelete = findViewById(R.id.btnKeyDelete)
         btnShield = findViewById(R.id.btnShield)
+        val odev = getSharedPreferences("odev", 0)
+        findViewById<android.widget.Switch>(R.id.swOdev).apply {
+            isChecked = odev.getBoolean("on", false)
+            setOnCheckedChangeListener { _, on -> odev.edit().putBoolean("on", on).apply() }
+        }
         seek.max = 57
 
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {

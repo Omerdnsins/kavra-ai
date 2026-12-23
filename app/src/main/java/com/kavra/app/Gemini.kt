@@ -29,12 +29,13 @@ object Gemini {
     private val mediaRe = Regex("\\[\\[media:([A-Za-z0-9]+)\\]\\]")
 
     fun chat(ctx: Context, system: String, history: List<Pair<String, String>>): String {
+        NetGuard.check(ctx)
         return KeyVault.use(ctx) { key -> call(key, system, history) }
             ?: throw IllegalStateException("API anahtarı yok. Ayarlar'dan ekleyebilirsin.")
     }
 
-    fun testKey(key: String): String =
-        call(key.trim(), "Sadece tek kelime cevap ver.", listOf("user" to "Merhaba de."))
+    fun testKey(ctx: Context, key: String): String =
+        NetGuard.check(ctx).let { call(key.trim(), "Sadece tek kelime cevap ver.", listOf("user" to "Merhaba de.")) }
 
     fun friendly(e: Throwable): String {
         val m = e.message ?: ""

@@ -169,7 +169,7 @@ class LiveActivity : Activity() {
         } else {
             "\nCanlı sesli konuşma modundasın. Kısa, doğal ve akıcı cümlelerle konuş (en fazla 3-4 cümle)."
         }
-        val sys = (if (Hw.on(this)) Hw.PROMPT else Brain.system(this)) + extra
+        val sys = Brain.system(this) + extra
         val snap = ArrayList(liveHistory.takeLast(12))
         Thread {
             val res = runCatching { Gemini.chat(this, sys, snap) }

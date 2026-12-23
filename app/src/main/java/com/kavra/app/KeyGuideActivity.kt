@@ -57,7 +57,7 @@ class KeyGuideActivity : Activity() {
             btnSave.isEnabled = false
             status.text = "Test ediliyor…"
             Thread {
-                val r = runCatching { Gemini.testKey(k) }
+                val r = runCatching { Gemini.testKey(this, k) }
                 runOnUiThread {
                     btnSave.isEnabled = true
                     r.onSuccess {

@@ -112,8 +112,13 @@ object Brain {
         else -> "$a yaş (yetişkin) seviyesi: terimler serbest, derinlemesine ve ayrıntılı anlat."
     }
 
+    private const val ODEV = """Sen lise (MEB 9-12) öğrencilerine ödevde yardım eden bir asistansın.
+Soruları sırasıyla, numaralarıyla cevapla ve her cevabın çözüm yolunu kısaca göster.
+Araştırma veya yazı ödevinde konuyu sade dille anlat ve öğrencinin kendi yazacağı bir taslak plan ver.
+Sınavda kopya çekme yöntemleri sorulursa reddet."""
+
     fun system(c: Context): String {
-        if (!Store.decoyActive && Hw.boss(c)) return Hw.BOSS_PROMPT
+        if (!Store.decoyActive && c.getSharedPreferences("odev", 0).getBoolean("on", false)) return ODEV
         val age = Store.age(c)
         val prof = Store.profile(c)
         val profLine = if (prof.isBlank()) "Henüz profil yok; öğrenciyi sıfırdan, temelden başlatılacak biri say." else prof
