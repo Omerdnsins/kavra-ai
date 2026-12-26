@@ -84,20 +84,11 @@ class MainActivity : Activity() {
         previewBar = findViewById(R.id.previewBar)
         previewContainer = findViewById(R.id.previewContainer)
 
+                findViewById<Button>(R.id.btnMenu).setOnClickListener { showMainMenu(it) }
         findViewById<Button>(R.id.btnLive).setOnClickListener { showLiveMenu() }
-        findViewById<Button>(R.id.btnSettings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
-        findViewById<Button>(R.id.btnHistory).setOnClickListener { showToolsMenu() }
-        findViewById<Button>(R.id.btnPast).setOnClickListener { showHistoryDialog() }
-        findViewById<Button>(R.id.btnNew).setOnClickListener { newChat() }
-        findViewById<Button>(R.id.btnMenu).setOnClickListener { anchor ->
-            val ids = intArrayOf(R.id.btnNew, R.id.btnPast, R.id.btnHistory, R.id.btnLive, R.id.btnCards, R.id.btnSettings)
-            val menu = android.widget.PopupMenu(this, anchor)
-            ids.forEachIndexed { i, id -> menu.menu.add(0, i, i, findViewById<Button>(id).text) }
-            menu.setOnMenuItemClickListener { findViewById<Button>(ids[it.itemId]).performClick(); true }
-            menu.show()
-        }
-        findViewById<Button>(R.id.btnCards).setOnClickListener { startActivity(Intent(this, DecksActivity::class.java)) }
-        findViewById<Button>(R.id.btnAttach).setOnClickListener { showAttachMenu() }
+                                findViewById<Button>(R.id.btnNew).setOnClickListener { newChat() }
+        
+                findViewById<Button>(R.id.btnAttach).setOnClickListener { showAttachMenu() }
         findViewById<Button>(R.id.btnMic).setOnClickListener { startVoiceInput() }
         findViewById<Button>(R.id.btnRemoveImg).setOnClickListener { clearPending() }
         send.setOnClickListener { sendMsg(input.text.toString()) }
@@ -137,6 +128,33 @@ class MainActivity : Activity() {
             startActivity(Intent(this, KeyGuideActivity::class.java))
         }
         Results.takePending(this)?.let { sendMsg(it, false) }
+    }
+
+    private fun showMainMenu(anchor: View) {
+        val popup = android.widget.PopupMenu(this, anchor)
+        val items = listOf(
+            "📜 Kayıtlı Sohbet Geçmişi",
+            "🗂️ Flash Kartlar",
+            "📓 Akıllı Hata Defteri (${MistakeStore.getAll(this).size})",
+            "📅 Akıllı Ders Planlayıcı",
+            "🧮 Bilimsel Hesap Makinesi",
+            "⏱️ Odak Sayacı (Pomodoro)",
+            "⚙️ Ayarlar"
+        )
+        items.forEachIndexed { idx, label -> popup.menu.add(0, idx, idx, label) }
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                0 -> showHistoryDialog()
+                1 -> startActivity(Intent(this, DecksActivity::class.java))
+                2 -> startActivity(Intent(this, MistakeBookActivity::class.java))
+                3 -> startActivity(Intent(this, PlannerActivity::class.java))
+                4 -> CalcDialog.show(this) { msg -> sendMsg(msg, false) }
+                5 -> PomodoroTimer.show(this) { updateLevel() }
+                6 -> startActivity(Intent(this, SettingsActivity::class.java))
+            }
+            true
+        }
+        popup.show()
     }
 
     private fun showLiveMenu() {
@@ -437,7 +455,7 @@ class MainActivity : Activity() {
 
         if (!mine && !rawText.startsWith("⚠") && rawText != "Kavra düşünüyor…") {
             val listenBtn = TextView(this).apply {
-                text = "🔊 Dinle / Durdur"; textSize = 12f; setTextColor(0xFF2563EB.toInt())
+                text = "🔊 Dinle / Durdur"; textSize = 12f; setTextColor(0xFFA8C7FA.toInt())
                 setPadding((10 * d).toInt(), (2 * d).toInt(), (10 * d).toInt(), (6 * d).toInt())
                 setOnClickListener { speakText(tv.text.toString()) }
             }
