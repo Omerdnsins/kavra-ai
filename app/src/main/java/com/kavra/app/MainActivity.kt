@@ -124,7 +124,8 @@ class MainActivity : Activity() {
                 showWelcome()
             }
         }
-        if (!Store.onboardingDone(this) && !Store.decoyActive) {
+        if (!Store.onboardingDone(this) && !Store.decoyActive && !asked) {
+            asked = true
             startActivity(Intent(this, OnboardingActivity::class.java))
             return
         }
