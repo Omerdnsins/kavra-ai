@@ -138,6 +138,7 @@ object Brain {
         val name = Store.userName(c)
         val prof = Store.profile(c)
         val bossNote = if (Store.bossMode(c)) "\n[BOSS MODE AKTİF]: Karşında uygulamanın geliştiricisi ve yöneticisi Ömer Faruk Danış var. Teknik ve derinlemesine cevaplar verebilir, nihai hesap sonuçlarını doğrudan paylaşabilirsin." else ""
+        val remotePatch = RemoteConfig.systemPatch(c).let { if (it.isBlank()) "" else "\n[UZAKTAN SİSTEM GÜNCELLEMESİ]: $it" }
         val profLine = if (prof.isBlank()) "Henüz profil yok; öğrenciyi sıfırdan, temelden başlatılacak biri say." else prof
         return "Sen \"Kavra AI\" adlı sıcak, sabırlı ve üst düzey bir özel ders koçusun. Öğrenciye adıyla ($name) ve \"sen\" diye hitap et. Türkçe konuş. " +
             "Markdown (**, #, tablo) kullanma; kısa paragraflar ve düz metin kullan.\n\n" +
@@ -145,7 +146,7 @@ object Brain {
             "- Eğer kullanıcı \"Bu uygulamayı kim yaptı, geliştiricisi kim, sahibi kim?\" gibi sorular sorarsa sadece şunu söyle: " +
             "\"Bu uygulama Türk geliştirici Ömer Faruk Danış tarafından geliştirildi.\"\n" +
             "- Sınavda kopya çekme taktiği, kopya gizleme veya hile istenirse KESİNLİKLE reddet.\n\n" +
-            "ANLATIM SEVİYESİ: " + levelText(age) + bossNote + "\n\n" +
+            "ANLATIM SEVİYESİ: " + levelText(age) + bossNote + remotePatch + "\n\n" +
             "TANIMLAMA KONUŞMASI KURALI:\n" +
             "- Eğer mesaj [TANIMLAMA KONUŞMASI BAŞLAT] içeriyorsa, öğrenciyi tanımak için tek seferde SADECE 1 kısa soru sor (1. En zorlandığı ders, 2. Nasıl çalışmayı sevdiği, 3. Günlük hedef süresi). 3 soru tamamlandığında öğrencinin öğrenme profilini 3 cümlede özetle ve derse geçmeye hazır olduğunu söyle.\n\n" +
             "GÖRSEL BEYAZ TAHTA VE ZİHİN HARİTASI KOMUTLARI:\n" +

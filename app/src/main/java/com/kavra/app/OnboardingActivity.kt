@@ -1,23 +1,54 @@
 package com.kavra.app
 
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 
 class OnboardingActivity : Activity() {
+    private var step = 0
+    private lateinit var progressBar: ProgressBar
+    private lateinit var tvStepBadge: TextView
+    private lateinit var tvTitle: TextView
+    private lateinit var tvSubtitle: TextView
+    private lateinit var stepContainer: LinearLayout
+    private lateinit var btnBack: Button
+    private lateinit var btnNext: Button
+
+    private var userName = ""
+    private var userAge = 15
+    private var selectedGoalIdx = 0
+    private var keyVerified = false
+
+    private val goals = listOf(
+        "Okul dersleri ve yazılılara hazırlık",
+        "LGS / YKS sınav maratonu",
+        "Konuları sıfırdan ve mantığıyla öğrenmek",
+        "İngilizce ve genel kültür gelişimi"
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        RemoteConfig.syncAsync(this)
+        userName = Store.userName(this).let { if (it == "Öğrenci") "" else it }
+        userAge = Store.age(this).coerceIn(3, 60)
+        keyVerified = runCatching { KeyVault.has(this) }.getOrDefault(false)
+
         val d = resources.displayMetrics.density
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -30,147 +61,363 @@ class OnboardingActivity : Activity() {
             val p = (20 * d).toInt()
             setPadding(p, p, p, p)
         }
-        header.addView(TextView(this).apply {
-            text = "Kavra AI'ya Hoş Geldin 👋"
-            textSize = 24f
+
+        tvStepBadge = TextView(this).apply {
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#93C5FD"))
+        }
+        header.addView(tvStepBadge)
+
+        progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 25
+        }
+        header.addView(progressBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (8 * d).toInt()).apply {
+            topMargin = (6 * d).toInt()
+            bottomMargin = (12 * d).toInt()
+        })
+
+        tvTitle = TextView(this).apply {
+            textSize = 23f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
-        })
-        header.addView(TextView(this).apply {
-            text = "Sana özel yapay zekâ koçunu 30 saniyede hazırlayalım."
+        }
+        header.addView(tvTitle)
+
+        tvSubtitle = TextView(this).apply {
             textSize = 14f
             setTextColor(Color.parseColor("#DBEAFE"))
-        })
+            setPadding(0, (4 * d).toInt(), 0, 0)
+        }
+        header.addView(tvSubtitle)
         root.addView(header)
 
         val scroll = ScrollView(this)
-        val body = LinearLayout(this).apply {
+        stepContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val p = (18 * d).toInt()
             setPadding(p, p, p, p)
         }
+        scroll.addView(stepContainer)
+        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        fun cardBox(): LinearLayout = LinearLayout(this).apply {
+        val navBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Color.parseColor("#1E1F20"))
+            val p = (14 * d).toInt()
+            setPadding(p, p, p, p)
+        }
+
+        btnBack = Button(this, null, 0, R.style.BtnAlt).apply {
+            text = "← Geri"
+            setOnClickListener {
+                if (step > 0) {
+                    step--
+                    renderStep()
+                }
+            }
+        }
+        btnNext = Button(this, null, 0, R.style.BtnPrimary).apply {
+            text = "İleri →"
+        }
+
+        navBar.addView(btnBack, LinearLayout.LayoutParams(0, (48 * d).toInt(), 1f).apply {
+            rightMargin = (8 * d).toInt()
+        })
+        navBar.addView(btnNext, LinearLayout.LayoutParams(0, (48 * d).toInt(), 2f))
+        root.addView(navBar)
+
+        setContentView(root)
+        renderStep()
+    }
+
+    private fun cardBox(): LinearLayout {
+        val d = resources.displayMetrics.density
+        return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(R.drawable.bg_card)
             val p = (16 * d).toInt()
             setPadding(p, p, p, p)
         }
+    }
 
-        val c1 = cardBox()
-        c1.addView(TextView(this).apply {
-            text = "1. Sana nasıl hitap edelim?"
-            textSize = 16f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#A8C7FA"))
-        })
-        val etName = EditText(this).apply {
-            hint = "Adın veya takma adın (örn: Ali)"
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            setText(Store.userName(this@OnboardingActivity))
-        }
-        c1.addView(etName)
-        body.addView(c1)
+    private fun renderStep() {
+        val d = resources.displayMetrics.density
+        stepContainer.removeAllViews()
+        progressBar.progress = (step + 1) * 25
+        tvStepBadge.text = "ADIM ${step + 1} / 4"
+        btnBack.visibility = if (step == 0) View.GONE else View.VISIBLE
 
-        val c2 = cardBox()
-        val tvAgeVal = TextView(this).apply {
-            text = "2. Yaş / Sınıf Seviyesi: 15 yaş (Lise)"
-            textSize = 16f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#A8C7FA"))
-        }
-        val seek = SeekBar(this).apply {
-            max = 57
-            progress = (Store.age(this@OnboardingActivity).coerceAtLeast(15) - 3)
-            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
-                    val a = p + 3
-                    val grp = when {
-                        a <= 7 -> "Okul Öncesi / İlkokul Başlangıç"
-                        a <= 14 -> "İlkokul / Ortaokul"
-                        a <= 18 -> "Lise"
-                        else -> "Üniversite / Yetişkin"
+        when (step) {
+            0 -> {
+                tvTitle.text = "Kavra AI'ya Hoş Geldin 👋"
+                tvSubtitle.text = "Sana özel yapay zekâ ders koçunu birkaç adımda hazırlayalım."
+                btnNext.text = "Devam Et →"
+
+                val card = cardBox()
+                card.addView(TextView(this).apply {
+                    text = "Sana nasıl hitap edelim?"
+                    textSize = 16f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#A8C7FA"))
+                })
+                val etName = EditText(this).apply {
+                    hint = "Adın veya takma adın (örn: Ali)"
+                    setTextColor(Color.WHITE)
+                    setHintTextColor(Color.GRAY)
+                    setText(userName)
+                }
+                card.addView(etName)
+
+                card.addView(TextView(this).apply {
+                    text = "✨ Kavra AI neler yapabilir?
+• Sorularını adım adım ve mantığıyla çözer
+• Flash kartlar ve hata defteri ile eksiklerini kapatır
+• Sesli sohbet ve beyaz tahta ile konuları görselleştirir"
+                    textSize = 13f
+                    setTextColor(Color.parseColor("#CBD5E1"))
+                    setPadding(0, (14 * d).toInt(), 0, 0)
+                })
+                stepContainer.addView(card)
+
+                btnNext.setOnClickListener {
+                    userName = etName.text.toString().trim().ifEmpty { "Öğrenci" }
+                    Store.setUserName(this, userName)
+                    step = 1
+                    renderStep()
+                }
+            }
+
+            1 -> {
+                tvTitle.text = "Seviye ve Hedefin 🎯"
+                tvSubtitle.text = "Anlatım dilini yaşına ve sınav hedefine göre ayarlayalım."
+                btnNext.text = "API Kurulumuna Geç →"
+
+                val cAge = cardBox()
+                val tvAge = TextView(this).apply {
+                    text = ageText(userAge)
+                    textSize = 16f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#A8C7FA"))
+                }
+                val seek = SeekBar(this).apply {
+                    max = 57
+                    progress = userAge - 3
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                            userAge = p + 3
+                            tvAge.text = ageText(userAge)
+                        }
+                        override fun onStartTrackingTouch(s: SeekBar?) {}
+                        override fun onStopTrackingTouch(s: SeekBar?) {}
+                    })
+                }
+                cAge.addView(tvAge)
+                cAge.addView(seek)
+                stepContainer.addView(cAge)
+
+                val cGoal = cardBox()
+                cGoal.addView(TextView(this).apply {
+                    text = "Ana hedefin hangisi?"
+                    textSize = 16f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#A8C7FA"))
+                })
+                val rg = RadioGroup(this)
+                goals.forEachIndexed { idx, g ->
+                    rg.addView(RadioButton(this).apply {
+                        text = g
+                        id = 2000 + idx
+                        setTextColor(Color.parseColor("#E3E3E3"))
+                        isChecked = idx == selectedGoalIdx
+                    })
+                }
+                cGoal.addView(rg)
+                stepContainer.addView(cGoal, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = (12 * d).toInt()
+                })
+
+                btnNext.setOnClickListener {
+                    selectedGoalIdx = (rg.checkedRadioButtonId - 2000).coerceIn(0, goals.size - 1)
+                    Store.setAge(this, userAge)
+                    step = 2
+                    renderStep()
+                }
+            }
+
+            2 -> {
+                tvTitle.text = "Ücretsiz API Anahtarı 🔑"
+                tvSubtitle.text = "Yapay zekâyı çalıştırmak için 1 dakikada ücretsiz Google Gemini anahtarı al."
+                btnNext.text = if (keyVerified) "Son Adıma Geç →" else "Şimdilik Atla →"
+
+                val guideCard = cardBox()
+                guideCard.addView(TextView(this).apply {
+                    text = "Adım Adım Nasıl Alınır?"
+                    textSize = 16f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#A8C7FA"))
+                })
+
+                RemoteConfig.apiGuideSteps(this).forEach { s ->
+                    guideCard.addView(TextView(this).apply {
+                        text = s
+                        textSize = 13.5f
+                        setTextColor(Color.parseColor("#E3E3E3"))
+                        setPadding(0, (8 * d).toInt(), 0, 0)
+                    })
+                }
+
+                val btnOpenStudio = Button(this, null, 0, R.style.BtnPrimary).apply {
+                    text = "🌐 Google AI Studio Aç (Ücretsiz)"
+                    setOnClickListener {
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+                        }.onFailure {
+                            Toast.makeText(this@OnboardingActivity, "Tarayıcıdan aistudio.google.com/apikey adresine git.", Toast.LENGTH_LONG).show()
+                        }
                     }
-                    tvAgeVal.text = "2. Yaş / Sınıf Seviyesi: $a yaş ($grp)"
                 }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {}
-            })
-        }
-        c2.addView(tvAgeVal)
-        c2.addView(seek)
-        val lp2 = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = (12 * d).toInt()
-        }
-        body.addView(c2, lp2)
+                guideCard.addView(btnOpenStudio, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (46 * d).toInt()).apply {
+                    topMargin = (14 * d).toInt()
+                })
+                stepContainer.addView(guideCard)
 
-        val c3 = cardBox()
-        c3.addView(TextView(this).apply {
-            text = "3. Ana hedefin nedir?"
-            textSize = 16f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#A8C7FA"))
-        })
-        val goals = listOf(
-            "Okul dersleri ve yazılılara hazırlık",
-            "LGS / YKS sınav maratonu",
-            "Konuları sıfırdan ve mantığıyla öğrenmek",
-            "İngilizce ve genel kültür gelişimi"
-        )
-        val rg = RadioGroup(this)
-        goals.forEachIndexed { idx, g ->
-            val rb = RadioButton(this).apply {
-                text = g
-                id = 1000 + idx
-                setTextColor(Color.parseColor("#E3E3E3"))
-                isChecked = idx == 0
-            }
-            rg.addView(rb)
-        }
-        c3.addView(rg)
-        body.addView(c3, lp2)
+                val keyCard = cardBox()
+                keyCard.addView(TextView(this).apply {
+                    text = "Anahtarı Buraya Yapıştır ve Test Et"
+                    textSize = 15f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#A8C7FA"))
+                })
 
-        val btnStart = Button(this, null, 0, R.style.BtnPrimary).apply {
-            text = "🚀 Kurulumu Tamamla ve Tanışalım"
-            setOnClickListener {
-                val name = etName.text.toString().trim().ifEmpty { "Öğrenci" }
-                val age = seek.progress + 3
-                val selectedGoal = goals.getOrElse(rg.checkedRadioButtonId - 1000) { goals[0] }
-                Store.setUserName(this@OnboardingActivity, name)
-                Store.setAge(this@OnboardingActivity, age)
-                Store.setOnboardingDone(this@OnboardingActivity, true)
-                val initProf = "Öğrenci adı: $name. Yaş seviyesi: $age. Hedef: $selectedGoal."
-                if (Store.profile(this@OnboardingActivity).isBlank()) {
-                    Store.setProfile(this@OnboardingActivity, initProf)
+                val etKey = EditText(this).apply {
+                    hint = "AIzaSy..."
+                    setTextColor(Color.WHITE)
+                    setHintTextColor(Color.GRAY)
                 }
-                Results.setPending(
-                    this@OnboardingActivity,
-                    "[TANIMLAMA KONUŞMASI BAŞLAT] Merhaba! Ben $name, $age yaşındayım ve hedefim: $selectedGoal. Beni daha iyi tanıman ve bana özel ders profili çıkarman için bana sırayla 3 kısa tanışma sorusu sor!"
-                )
-                if (!KeyVault.has(this@OnboardingActivity)) {
-                    startActivity(Intent(this@OnboardingActivity, KeyGuideActivity::class.java))
-                }
-                finish()
-            }
-        }
-        val btnSkip = Button(this, null, 0, R.style.BtnAlt).apply {
-            text = "Şimdilik Atla"
-            setOnClickListener {
-                Store.setOnboardingDone(this@OnboardingActivity, true)
-                finish()
-            }
-        }
-        val blp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (52 * d).toInt()).apply {
-            topMargin = (16 * d).toInt()
-        }
-        body.addView(btnStart, blp)
-        body.addView(btnSkip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (46 * d).toInt()).apply {
-            topMargin = (8 * d).toInt()
-        })
+                keyCard.addView(etKey)
 
-        scroll.addView(body)
-        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        setContentView(root)
+                val tvStatus = TextView(this).apply {
+                    text = if (keyVerified) "✔ Kayıtlı ve doğrulanmış bir API anahtarın zaten var!" else "Durum: Anahtar bekleniyor"
+                    textSize = 13f
+                    setTextColor(if (keyVerified) Color.parseColor("#4ADE80") else Color.parseColor("#94A3B8"))
+                    setPadding(0, (6 * d).toInt(), 0, (8 * d).toInt())
+                }
+                keyCard.addView(tvStatus)
+
+                val rowBtns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                val btnPaste = Button(this, null, 0, R.style.BtnAlt).apply {
+                    text = "📋 Yapıştır"
+                    setOnClickListener {
+                        val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                        val clip = cm.primaryClip
+                        val k = if (clip != null && clip.itemCount > 0) clip.getItemAt(0).coerceToText(this@OnboardingActivity).toString().trim() else ""
+                        if (k.isEmpty()) {
+                            tvStatus.text = "Panoda kopyalanmış metin bulunamadı."
+                        } else {
+                            etKey.setText(k)
+                            tvStatus.text = "Yapıştırıldı (${k.length} karakter). Şimdi Doğrula'ya bas."
+                        }
+                    }
+                }
+                val btnVerify = Button(this, null, 0, R.style.BtnPrimary).apply {
+                    text = "✔ Doğrula ve Kaydet"
+                    setOnClickListener {
+                        val k = etKey.text.toString().trim()
+                        if (k.length < 20) {
+                            tvStatus.text = "✖ Anahtar çok kısa görünüyor."
+                            return@setOnClickListener
+                        }
+                        isEnabled = false
+                        tvStatus.text = "⏳ Google sunucularında test ediliyor..."
+                        Thread {
+                            val r = runCatching { Gemini.testKey(k) }
+                            runOnUiThread {
+                                isEnabled = true
+                                r.onSuccess {
+                                    if (runCatching { KeyVault.save(this@OnboardingActivity, k) }.isSuccess) {
+                                        keyVerified = true
+                                        etKey.setText("")
+                                        tvStatus.setTextColor(Color.parseColor("#4ADE80"))
+                                        tvStatus.text = "✔ Anahtar doğrulandı ve şifreli kaydedildi!"
+                                        btnNext.text = "Son Adıma Geç →"
+                                    } else {
+                                        tvStatus.text = "✖ Anahtar geçerli ama cihaza kaydedilemedi."
+                                    }
+                                }.onFailure {
+                                    tvStatus.setTextColor(Color.parseColor("#F87171"))
+                                    tvStatus.text = "✖ " + Gemini.friendly(it)
+                                }
+                            }
+                        }.start()
+                    }
+                }
+                rowBtns.addView(btnPaste, LinearLayout.LayoutParams(0, (44 * d).toInt(), 1f).apply { rightMargin = (6 * d).toInt() })
+                rowBtns.addView(btnVerify, LinearLayout.LayoutParams(0, (44 * d).toInt(), 1.4f))
+                keyCard.addView(rowBtns)
+
+                stepContainer.addView(keyCard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    topMargin = (12 * d).toInt()
+                })
+
+                btnNext.setOnClickListener {
+                    step = 3
+                    renderStep()
+                }
+            }
+
+            3 -> {
+                tvTitle.text = "Her Şey Hazır, $userName! 🚀"
+                tvSubtitle.text = "Kişisel profilin ve bulut yapılandırman tamamlandı."
+                btnNext.text = "🎓 Derse Başla"
+
+                val summary = cardBox()
+                summary.addView(TextView(this).apply {
+                    text = "📋 Kurulum Özeti"
+                    textSize = 17f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#A8C7FA"))
+                })
+                summary.addView(TextView(this).apply {
+                    val keyState = if (keyVerified) "✔ Aktif ve Şifreli" else "⚠️ Henüz eklenmedi (Ayarlar'dan ekleyebilirsin)"
+                    text = "• Öğrenci: $userName
+" +
+                        "• Seviye: ${ageText(userAge)}
+" +
+                        "• Hedef: ${goals[selectedGoalIdx]}
+" +
+                        "• API Anahtarı: $keyState
+" +
+                        "• Canlı Bulut Senkronizasyonu: Aktif (APK indirmeden görünüm ve sistem yamaları otomatik alınır)"
+                    textSize = 14f
+                    setTextColor(Color.parseColor("#E3E3E3"))
+                    setPadding(0, (10 * d).toInt(), 0, 0)
+                })
+                stepContainer.addView(summary)
+
+                btnNext.setOnClickListener {
+                    val goal = goals[selectedGoalIdx]
+                    Store.setUserName(this, userName)
+                    Store.setAge(this, userAge)
+                    Store.setOnboardingDone(this, true)
+                    val initProf = "Öğrenci adı: $userName. Yaş seviyesi: $userAge. Hedef: $goal."
+                    if (Store.profile(this).isBlank()) {
+                        Store.setProfile(this, initProf)
+                    }
+                    finish()
+                }
+            }
+        }
+    }
+
+    private fun ageText(a: Int): String {
+        val grp = when {
+            a <= 7 -> "Okul Öncesi / İlkokul Başlangıç"
+            a <= 14 -> "İlkokul / Ortaokul"
+            a <= 18 -> "Lise"
+            else -> "Üniversite / Yetişkin"
+        }
+        return "$a yaş ($grp)"
     }
 }

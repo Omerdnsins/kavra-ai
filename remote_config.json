@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "bg_color": "#131314",
+  "accent_color": "#2563EB",
+  "welcome_title": "Merhaba {name} 👋
+Bugün ne öğrenelim?",
+  "banner_active": false,
+  "banner_text": "🚀 Kavra AI yeni özelliklerle güncellendi!",
+  "system_patch": "",
+  "api_guide_steps": [
+    "1. Aşağıdaki 'Google AI Studio Aç' butonuna dokun ve Gmail hesabınla giriş yap.",
+    "2. Açılan sayfada 'Create API key' (API anahtarı oluştur) butonuna bas.",
+    "3. Oluşan 'AIza...' ile başlayan anahtarı kopyala.",
+    "4. Kavra AI uygulamasına dönüp 'Yapıştır' ve 'Doğrula & Kaydet' butonuna bas."
+  ]
+}
