@@ -185,7 +185,7 @@ class MainActivity : Activity() {
             addBubble(if (next) "👑 BOSS MODE AKTİF! Yönetici ve Geliştirici yetkileri açıldı (+500 XP)." else "Boss Mode kapatıldı.", false)
             return
         }
-        if (Codes.isTrollCode(t)) {
+        if (Codes.isTrollCode(input.text.toString().trim())) {
             input.setText(""); hideWelcome()
             addBubble("😄 Güzel deneme ama bu kod geçersiz! Gerçek Ödev Modu için yetkili şifre gerekir.", false)
             return
