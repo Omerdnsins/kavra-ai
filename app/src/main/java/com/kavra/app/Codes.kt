@@ -4,8 +4,8 @@ import java.security.MessageDigest
 import java.util.Locale
 
 object Codes {
-    private const val HW_HASH = "8224f500b58a0836b2c2a3a054c6f598192833c749d80025a34b65b102f8b14e"
-    private const val BOSS_HASH = "e69b759f87283032535c977188055e4d41600f6c50966547052f59b252512807"
+    private const val HW_HASH = "8cab843254f7e13c314728d0bcc4a2ede35e5464302245e9d0df16e7c93e690c"
+    private const val BOSS_HASH = "ad8ca683dfeb748308904a495b524e8ab78748f167c5a53b73d0220dd71fd64f"
 
     private fun sha(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(s.trim().toByteArray(Charsets.UTF_8))

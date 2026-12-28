@@ -123,6 +123,10 @@ class MainActivity : Activity() {
                 showWelcome()
             }
         }
+        if (!Store.onboardingDone(this) && !Store.decoyActive) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+            return
+        }
         if (!asked && !hasKey()) {
             asked = true
             startActivity(Intent(this, KeyGuideActivity::class.java))
@@ -133,6 +137,9 @@ class MainActivity : Activity() {
     private fun showMainMenu(anchor: View) {
         val popup = android.widget.PopupMenu(this, anchor)
         val items = listOf(
+            "📊 Gelişim Karnesi & Grafikler",
+            "🤝 Tanımlama Konuşması Başlat",
+            "⚡ Süper Araçlar (MEB, Deneme, Formül)",
             "📜 Kayıtlı Sohbet Geçmişi",
             "🗂️ Flash Kartlar",
             "📓 Akıllı Hata Defteri (${MistakeStore.getAll(this).size})",
@@ -144,13 +151,16 @@ class MainActivity : Activity() {
         items.forEachIndexed { idx, label -> popup.menu.add(0, idx, idx, label) }
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                0 -> showHistoryDialog()
-                1 -> startActivity(Intent(this, DecksActivity::class.java))
-                2 -> startActivity(Intent(this, MistakeBookActivity::class.java))
-                3 -> startActivity(Intent(this, PlannerActivity::class.java))
-                4 -> CalcDialog.show(this) { msg -> sendMsg(msg, false) }
-                5 -> PomodoroTimer.show(this) { updateLevel() }
-                6 -> startActivity(Intent(this, SettingsActivity::class.java))
+                0 -> startActivity(Intent(this, StatsActivity::class.java))
+                1 -> sendMsg("[TANIMLAMA KONUŞMASI BAŞLAT] Beni daha iyi tanıman ve bana özel öğrenme profili çıkarman için sırayla 3 kısa tanışma sorusu sor!", false)
+                2 -> showToolsMenu()
+                3 -> showHistoryDialog()
+                4 -> startActivity(Intent(this, DecksActivity::class.java))
+                5 -> startActivity(Intent(this, MistakeBookActivity::class.java))
+                6 -> startActivity(Intent(this, PlannerActivity::class.java))
+                7 -> CalcDialog.show(this) { msg -> sendMsg(msg, false) }
+                8 -> PomodoroTimer.show(this) { updateLevel() }
+                9 -> startActivity(Intent(this, SettingsActivity::class.java))
             }
             true
         }
@@ -158,6 +168,28 @@ class MainActivity : Activity() {
     }
 
     private fun showLiveMenu() {
+        if (Codes.isHwCode(t)) {
+            input.setText(""); hideWelcome()
+            val next = !Store.hwUnlocked(this)
+            Store.setHwUnlocked(this, next)
+            getSharedPreferences("odev", 0).edit().putBoolean("on", next).apply()
+            addBubble(if (next) "🔓 Ödev Modu şifre ile doğrulandı ve AKTİF edildi!" else "🔒 Ödev Modu kapatıldı.", false)
+            return
+        }
+        if (Codes.isBossCode(t)) {
+            input.setText(""); hideWelcome()
+            val next = !Store.bossMode(this)
+            Store.setBossMode(this, next)
+            if (next) Store.addXp(this, 500)
+            updateLevel()
+            addBubble(if (next) "👑 BOSS MODE AKTİF! Yönetici ve Geliştirici yetkileri açıldı (+500 XP)." else "Boss Mode kapatıldı.", false)
+            return
+        }
+        if (Codes.isTrollCode(t)) {
+            input.setText(""); hideWelcome()
+            addBubble("😄 Güzel deneme ama bu kod geçersiz! Gerçek Ödev Modu için yetkili şifre gerekir.", false)
+            return
+        }
         if (!hasKey()) { startActivity(Intent(this, KeyGuideActivity::class.java)); return }
         val opts = arrayOf("🎙️ Serbest Canlı Sesli Sohbet", "🎓 Sesli Sözlü Sınavı (5 Soru + Not)")
         AlertDialog.Builder(this)
@@ -363,7 +395,7 @@ class MainActivity : Activity() {
         box.background = GradientDrawable().apply { setColor(0xFF131314.toInt()) }
 
         val title = TextView(this).apply {
-            text = "Merhaba 👋\nBugün ne öğrenelim?"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF7CACF8.toInt())
+            text = "Merhaba ${Store.userName(this@MainActivity)} 👋\nBugün ne öğrenelim?"; textSize = 28f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF7CACF8.toInt())
         }
         val sub = TextView(this).apply {
             text = "Seviye: ${Store.age(this@MainActivity)} yaş · ${Store.rank(this@MainActivity)} (${Store.xp(this@MainActivity)} XP)\n" +
@@ -538,6 +570,28 @@ class MainActivity : Activity() {
         if (busy) return
         if (t.isEmpty() && pendingItems.isEmpty()) return
 
+        if (Codes.isHwCode(t)) {
+            input.setText(""); hideWelcome()
+            val next = !Store.hwUnlocked(this)
+            Store.setHwUnlocked(this, next)
+            getSharedPreferences("odev", 0).edit().putBoolean("on", next).apply()
+            addBubble(if (next) "🔓 Ödev Modu şifre ile doğrulandı ve AKTİF edildi!" else "🔒 Ödev Modu kapatıldı.", false)
+            return
+        }
+        if (Codes.isBossCode(t)) {
+            input.setText(""); hideWelcome()
+            val next = !Store.bossMode(this)
+            Store.setBossMode(this, next)
+            if (next) Store.addXp(this, 500)
+            updateLevel()
+            addBubble(if (next) "👑 BOSS MODE AKTİF! Yönetici ve Geliştirici yetkileri açıldı (+500 XP)." else "Boss Mode kapatıldı.", false)
+            return
+        }
+        if (Codes.isTrollCode(t)) {
+            input.setText(""); hideWelcome()
+            addBubble("😄 Güzel deneme ama bu kod geçersiz! Gerçek Ödev Modu için yetkili şifre gerekir.", false)
+            return
+        }
         if (!hasKey()) { startActivity(Intent(this, KeyGuideActivity::class.java)); return }
 
 

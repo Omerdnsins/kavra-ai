@@ -35,6 +35,8 @@
         <activity android:name=".CropActivity" android:exported="false" />
         <activity android:name=".MistakeBookActivity" android:exported="false" />
         <activity android:name=".PlannerActivity" android:exported="false" />
+        <activity android:name=".OnboardingActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".StatsActivity" android:exported="false" />
 
         <provider
             android:name=".BackupProvider"
