@@ -168,7 +168,7 @@ class MainActivity : Activity() {
     }
 
     private fun showLiveMenu() {
-        if (Codes.isHwCode(t)) {
+        if (Codes.isHwCode(etInput.text.toString().trim())) {
             input.setText(""); hideWelcome()
             val next = !Store.hwUnlocked(this)
             Store.setHwUnlocked(this, next)
@@ -176,7 +176,7 @@ class MainActivity : Activity() {
             addBubble(if (next) "🔓 Ödev Modu şifre ile doğrulandı ve AKTİF edildi!" else "🔒 Ödev Modu kapatıldı.", false)
             return
         }
-        if (Codes.isBossCode(t)) {
+        if (Codes.isBossCode(etInput.text.toString().trim())) {
             input.setText(""); hideWelcome()
             val next = !Store.bossMode(this)
             Store.setBossMode(this, next)
@@ -570,7 +570,7 @@ class MainActivity : Activity() {
         if (busy) return
         if (t.isEmpty() && pendingItems.isEmpty()) return
 
-        if (Codes.isHwCode(t)) {
+        if (Codes.isHwCode(etInput.text.toString().trim())) {
             input.setText(""); hideWelcome()
             val next = !Store.hwUnlocked(this)
             Store.setHwUnlocked(this, next)
@@ -578,7 +578,7 @@ class MainActivity : Activity() {
             addBubble(if (next) "🔓 Ödev Modu şifre ile doğrulandı ve AKTİF edildi!" else "🔒 Ödev Modu kapatıldı.", false)
             return
         }
-        if (Codes.isBossCode(t)) {
+        if (Codes.isBossCode(etInput.text.toString().trim())) {
             input.setText(""); hideWelcome()
             val next = !Store.bossMode(this)
             Store.setBossMode(this, next)

@@ -102,12 +102,12 @@ object Store {
 
 object Brain {
     private val ageRe = Regex(
-        "(\d{1,2})\s*yaş\w*\s*(seviye\w*|düzey\w*|gibi|kadar)",
+        "(\\d{1,2})\\s*yaş\\w*\\s*(seviye\\w*|düzey\\w*|gibi|kadar)",
         RegexOption.IGNORE_CASE
     )
 
     private val cheatRe = Regex(
-        "(kopya\s*(nasıl|çek|hazırla|taktik|yöntem|gizle|sakla|yaz)|sınavda\s*(kopya|telefon|bak)|hocaya\s*yakalanmadan|kopya\s*kağıdı|sınav\s*sorularını\s*çal)",
+        "(kopya\\s*(nasıl|çek|hazırla|taktik|yöntem|gizle|sakla|yaz)|sınavda\\s*(kopya|telefon|bak)|hocaya\\s*yakalanmadan|kopya\\s*kağıdı|sınav\\s*sorularını\\s*çal)",
         RegexOption.IGNORE_CASE
     )
 
