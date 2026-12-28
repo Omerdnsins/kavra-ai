@@ -110,7 +110,7 @@ class OnboardingActivity : Activity() {
         }
 
         btnBack = Button(this).apply {
-            text = "← Geri"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#334155"))
+            text = "← Geri"
             setOnClickListener {
                 if (step > 0) {
                     step--
@@ -119,7 +119,7 @@ class OnboardingActivity : Activity() {
             }
         }
         btnNext = Button(this).apply {
-            text = "İleri →"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#2563EB"))
+            text = "İleri →"
         }
 
         navBar.addView(btnBack, LinearLayout.LayoutParams(0, (48 * d).toInt(), 1f).apply {
@@ -153,7 +153,7 @@ class OnboardingActivity : Activity() {
             0 -> {
                 tvTitle.text = "Kavra AI'ya Hoş Geldin 👋"
                 tvSubtitle.text = "Sana özel yapay zekâ ders koçunu birkaç adımda hazırlayalım."
-                btnNext.text = "Devam Et →"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#2563EB"))
+                btnNext.text = "Devam Et →"
 
                 val card = cardBox()
                 card.addView(TextView(this).apply {
@@ -189,7 +189,7 @@ class OnboardingActivity : Activity() {
             1 -> {
                 tvTitle.text = "Seviye ve Hedefin 🎯"
                 tvSubtitle.text = "Anlatım dilini yaşına ve sınav hedefine göre ayarlayalım."
-                btnNext.text = "API Kurulumuna Geç →"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#2563EB"))
+                btnNext.text = "API Kurulumuna Geç →"
 
                 val cAge = cardBox()
                 val tvAge = TextView(this).apply {
@@ -266,7 +266,7 @@ class OnboardingActivity : Activity() {
                 }
 
                 val btnOpenStudio = Button(this).apply {
-                    text = "🌐 Google AI Studio Aç (Ücretsiz)"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#2563EB"))
+                    text = "🌐 Google AI Studio Aç (Ücretsiz)"
                     setOnClickListener {
                         runCatching {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
@@ -305,7 +305,7 @@ class OnboardingActivity : Activity() {
 
                 val rowBtns = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 val btnPaste = Button(this).apply {
-                    text = "📋 Yapıştır"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#334155"))
+                    text = "📋 Yapıştır"
                     setOnClickListener {
                         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                         val clip = cm.primaryClip
@@ -319,7 +319,7 @@ class OnboardingActivity : Activity() {
                     }
                 }
                 val btnVerify = Button(this).apply {
-                    text = "✔ Doğrula ve Kaydet"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#16A34A"))
+                    text = "✔ Doğrula ve Kaydet"
                     setOnClickListener {
                         val k = etKey.text.toString().trim()
                         if (k.length < 20) {
@@ -367,7 +367,7 @@ class OnboardingActivity : Activity() {
             3 -> {
                 tvTitle.text = "Her Şey Hazır, $userName! 🚀"
                 tvSubtitle.text = "Kişisel profilin ve bulut yapılandırman tamamlandı."
-                btnNext.text = "🎓 Derse Başla"; setTextColor(Color.WHITE); setBackgroundColor(Color.parseColor("#16A34A"))
+                btnNext.text = "🎓 Derse Başla"
 
                 val summary = cardBox()
                 summary.addView(TextView(this).apply {
