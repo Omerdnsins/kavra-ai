@@ -171,10 +171,7 @@ class OnboardingActivity : Activity() {
                 card.addView(etName)
 
                 card.addView(TextView(this).apply {
-                    text = "✨ Kavra AI neler yapabilir?
-• Sorularını adım adım ve mantığıyla çözer
-• Flash kartlar ve hata defteri ile eksiklerini kapatır
-• Sesli sohbet ve beyaz tahta ile konuları görselleştirir"
+                    text = "✨ Kavra AI neler yapabilir?\n• Sorularını adım adım ve mantığıyla çözer\n• Flash kartlar ve hata defteri ile eksiklerini kapatır\n• Sesli sohbet ve beyaz tahta ile konuları görselleştirir"
                     textSize = 13f
                     setTextColor(Color.parseColor("#CBD5E1"))
                     setPadding(0, (14 * d).toInt(), 0, 0)
@@ -381,14 +378,10 @@ class OnboardingActivity : Activity() {
                 })
                 summary.addView(TextView(this).apply {
                     val keyState = if (keyVerified) "✔ Aktif ve Şifreli" else "⚠️ Henüz eklenmedi (Ayarlar'dan ekleyebilirsin)"
-                    text = "• Öğrenci: $userName
-" +
-                        "• Seviye: ${ageText(userAge)}
-" +
-                        "• Hedef: ${goals[selectedGoalIdx]}
-" +
-                        "• API Anahtarı: $keyState
-" +
+                    text = "• Öğrenci: $userName\n" +
+                        "• Seviye: ${ageText(userAge)}\n" +
+                        "• Hedef: ${goals[selectedGoalIdx]}\n" +
+                        "• API Anahtarı: $keyState\n" +
                         "• Canlı Bulut Senkronizasyonu: Aktif (APK indirmeden görünüm ve sistem yamaları otomatik alınır)"
                     textSize = 14f
                     setTextColor(Color.parseColor("#E3E3E3"))
